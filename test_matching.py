@@ -1,5 +1,7 @@
 """Quick sanity checks for matching.py. Run: python test_matching.py"""
 
+import os
+
 import matching
 
 
@@ -206,6 +208,30 @@ def test_grouped_module_list_falls_back_to_other_for_unknown_module():
     print("PASS: grouped_module_list_falls_back_to_other_for_unknown_module")
 
 
+def test_get_data_dir_windows_style():
+    # Use os.path.join for the expected value too, rather than a hardcoded
+    # backslash string - this test may run on a non-Windows host (where
+    # os.path is posixpath, joining with "/"), and we're only checking the
+    # directory *structure* ("<localappdata>/elitepins"), not literal
+    # backslashes, which only appear when this actually runs on Windows.
+    localappdata = "C:\\Users\\Test\\AppData\\Local"
+    path = matching.get_data_dir(create=False, _is_windows=True, _localappdata=localappdata)
+    assert path == os.path.join(localappdata, "elitepins"), path
+    print("PASS: get_data_dir_windows_style ->", path)
+
+
+def test_get_data_dir_windows_falls_back_without_localappdata():
+    path = matching.get_data_dir(create=False, _is_windows=True, _localappdata="", _home="C:\\Users\\Test")
+    assert path == os.path.join("C:\\Users\\Test", "AppData", "Local", "elitepins"), path
+    print("PASS: get_data_dir_windows_falls_back_without_localappdata ->", path)
+
+
+def test_get_data_dir_linux_style():
+    path = matching.get_data_dir(create=False, _is_windows=False, _home="/home/test")
+    assert path == "/home/test/.elitepins", path
+    print("PASS: get_data_dir_linux_style ->", path)
+
+
 def test_colonia_flag_on_real_data():
     engineers = matching.load_engineers()
     colonia = sorted(e["name"] for e in engineers if e.get("colonia"))
@@ -240,6 +266,9 @@ if __name__ == "__main__":
     test_sole_g5_sources_on_real_data()
     test_grouped_module_list_covers_every_module_with_no_leftovers()
     test_grouped_module_list_falls_back_to_other_for_unknown_module()
+    test_get_data_dir_windows_style()
+    test_get_data_dir_windows_falls_back_without_localappdata()
+    test_get_data_dir_linux_style()
     test_colonia_flag_on_real_data()
     test_real_data_loads_and_engineer_options_are_valid()
     print("\nAll tests passed.")

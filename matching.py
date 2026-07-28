@@ -29,6 +29,36 @@ DEFAULT_CATEGORIES_PATH = os.path.join(os.path.dirname(__file__), "data", "modul
 STANDARD_RECIPE = "Standard"
 OTHER_CATEGORY = "Other"
 
+APP_DIR_NAME = "elitepins"
+
+
+def get_data_dir(create=True, _is_windows=None, _localappdata=None, _home=None):
+    """
+    Where the app's persistent user data (currently just wishlist.json)
+    lives, kept separate from the installed application/source files:
+        Windows: %LOCALAPPDATA%\\elitepins  (usually
+                 C:\\Users\\<you>\\AppData\\Local\\elitepins)
+        Linux/Mac: ~/.elitepins
+
+    The `_is_windows`/`_localappdata`/`_home` params exist purely so this
+    can be unit tested deterministically on any host OS - real callers
+    should just use the defaults (they're inferred from the environment).
+    """
+    is_windows = _is_windows if _is_windows is not None else (os.name == "nt")
+    home = _home if _home is not None else os.path.expanduser("~")
+
+    if is_windows:
+        base = _localappdata if _localappdata is not None else os.environ.get("LOCALAPPDATA")
+        if not base:
+            base = os.path.join(home, "AppData", "Local")
+        path = os.path.join(base, APP_DIR_NAME)
+    else:
+        path = os.path.join(home, f".{APP_DIR_NAME}")
+
+    if create:
+        os.makedirs(path, exist_ok=True)
+    return path
+
 
 def load_engineers(path=DEFAULT_DATA_PATH):
     with open(path, "r", encoding="utf-8") as f:

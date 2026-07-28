@@ -1,4 +1,6 @@
-# User's live plan data - this is save-file-like state, not source code.
+# User's live plan data now lives in a per-user data dir (~/.elitepins or
+# %LOCALAPPDATA%\elitepins), not here - this just guards against a stray
+# copy (e.g. from an older version of the app) ending up committed.
 wishlist.json
 
 # Python

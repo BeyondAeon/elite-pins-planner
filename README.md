@@ -20,6 +20,24 @@ python.org installer on Windows - no `pip install` needed).
 python app.py
 ```
 
+## Where your plan is saved
+
+Your plan is saved as `wishlist.json` in a per-user data folder, kept
+separate from the app's own source files:
+
+- **Linux/Mac:** `~/.elitepins/wishlist.json`
+- **Windows:** `%LOCALAPPDATA%\elitepins\wishlist.json` (usually
+  `C:\Users\<you>\AppData\Local\elitepins\wishlist.json`)
+
+This means reinstalling, moving, or re-cloning the app itself won't touch
+your saved plan, and it's why `wishlist.json` isn't part of this repo
+(see `.gitignore`) - it's your data, not the app's source code.
+
+If you had an older copy of this app that saved `wishlist.json` next to
+`app.py`, the very first run of this version will automatically copy it
+into the new location for you (one-time, best-effort - if it fails for
+any reason you just start with an empty plan rather than the app crashing).
+
 ## How to use it
 
 1. Pick a **blueprint** (module), an **effect** (the named recipe, e.g.
@@ -55,7 +73,7 @@ python app.py
 6. An item marked **Pinned** always wins a conflict - if a merely
    Planned item clashes with something you've actually pinned, it's the
    Planned one that gets flagged.
-7. Your plan is saved automatically to `wishlist.json` next to this file.
+7. Your plan is saved automatically (see "Where your plan is saved" above).
 
 ## Everything groups by slot type (Core / Optional / Weapons / Utility)
 

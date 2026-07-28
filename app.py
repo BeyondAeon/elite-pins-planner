@@ -18,10 +18,12 @@ click "Change engineer...") to try and optimise your choices - the
 picker shows you exactly what's free and what's already taken.
 
 Run with:  python app.py
-Your plan is saved automatically to wishlist.json next to this file.
+Your plan is saved automatically to a per-user data directory (not next to
+this script) - see matching.get_data_dir() for exactly where.
 """
 
 import os
+import shutil
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -31,7 +33,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(HERE, "data", "engineers.json")
 BLUEPRINTS_PATH = os.path.join(HERE, "data", "blueprints.json")
 CATEGORIES_PATH = os.path.join(HERE, "data", "module_categories.json")
-WISHLIST_PATH = os.path.join(HERE, "wishlist.json")
+
+# Where the plan actually lives: ~/.elitepins/wishlist.json on Linux/Mac,
+# %LOCALAPPDATA%\elitepins\wishlist.json on Windows - kept separate from
+# the app's own source/install location so it isn't source-controlled or
+# lost/overwritten if the app itself gets reinstalled or updated.
+WISHLIST_PATH = os.path.join(matching.get_data_dir(), "wishlist.json")
+# Where earlier versions of this app used to save it, purely so we can
+# migrate an existing plan across the first time this version runs.
+LEGACY_WISHLIST_PATH = os.path.join(HERE, "wishlist.json")
 
 NEW_ITEM_SENTINEL = -1  # "item index" used when there's no existing row yet (Add form)
 
@@ -42,6 +52,8 @@ class PlannerApp(tk.Tk):
         self.title("Elite Dangerous - Engineer Pin Planner")
         self.geometry("1260x620")
         self.minsize(760, 440)
+
+        self._migrate_legacy_wishlist()
 
         self.engineers = matching.load_engineers(DATA_PATH)
         self.index = matching.build_module_index(self.engineers)
@@ -71,6 +83,22 @@ class PlannerApp(tk.Tk):
 
         self._build_widgets()
         self.refresh()
+
+    def _migrate_legacy_wishlist(self):
+        """
+        One-time move: earlier versions of this app saved wishlist.json
+        next to the script itself. If the new per-user location doesn't
+        have a plan yet but the old spot does, copy it across so nobody's
+        existing plan silently disappears when they update. Best-effort -
+        if anything about this fails, we just carry on with an empty plan
+        at the new location rather than crashing the app over it.
+        """
+        if os.path.exists(WISHLIST_PATH) or not os.path.exists(LEGACY_WISHLIST_PATH):
+            return
+        try:
+            shutil.copy2(LEGACY_WISHLIST_PATH, WISHLIST_PATH)
+        except OSError:
+            pass
 
     # ---------- display helpers ----------
 
