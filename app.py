@@ -97,6 +97,10 @@ class PlannerApp(tk.Tk):
         # to the top - those are the ones most worth deciding about first.
         self.eng_sort_state = {"column": "exclusive", "reverse": False}
 
+        # The one currently-open "who offers this" popup, if any (see
+        # show_module_popup/show_engineer_popup/_close_popup).
+        self._popup = None
+
         self._build_widgets()
         self.refresh()
 
@@ -351,6 +355,8 @@ class PlannerApp(tk.Tk):
         self.ref_tree.tag_configure("reduced", foreground="#a0522d")
         self.ref_tree.tag_configure("unavailable", foreground="#a0a0a0")
 
+        self.ref_tree.bind("<Button-1>", self.on_ref_tree_click)
+
     def _build_engineer_panel(self, container):
         ttk.Label(
             container, text="Engineers", font=("TkDefaultFont", 10, "bold"),
@@ -391,6 +397,8 @@ class PlannerApp(tk.Tk):
         self.eng_tree.tag_configure("free", foreground="black")
         self.eng_tree.tag_configure("used", foreground="#a0a0a0")
         self.eng_tree.tag_configure("critical", font=("TkDefaultFont", 9, "bold"))
+
+        self.eng_tree.bind("<Button-1>", self.on_eng_tree_click)
 
     def on_module_selected(self, event=None):
         module = self.module_var.get()
@@ -781,6 +789,152 @@ class PlannerApp(tk.Tk):
             text = label + (arrow if col == self.ref_sort_state["column"] else "")
             self.ref_tree.heading(col, text=text, command=lambda c=col: self.sort_ref_tree(c))
 
+    # ---- click-for-popup on the two right-hand reference panels ----
+
+    def on_ref_tree_click(self, event):
+        row_id = self.ref_tree.identify_row(event.y)
+        if not row_id:
+            return
+        self.show_module_popup(event, row_id)
+
+    def on_eng_tree_click(self, event):
+        row_id = self.eng_tree.identify_row(event.y)
+        if not row_id:
+            return
+        self.show_engineer_popup(event, row_id)
+
+    def show_module_popup(self, event, module):
+        entries = self.index.get(module, [])
+        _, engineer_owner = matching.compute_ownership(self.wishlist, self.index)
+
+        rows = []
+        for entry in entries:
+            name = entry["engineer"]
+            owner_idx = engineer_owner.get(name)
+            if owner_idx is None:
+                status = "Free"
+            else:
+                holder = self.wishlist[owner_idx]
+                status = f"Pinned: {holder['module']} ({matching.item_recipe(holder)}) G{holder['grade']}"
+                if holder.get("done"):
+                    status += " [Pinned]"
+            rows.append((self.fmt_eng(name), f"G{entry['max_grade']}", status, name, entry["max_grade"]))
+
+        rows.sort(key=lambda r: (-r[4], r[3].lower()))
+        rows = [r[:3] for r in rows]
+
+        availability = matching.module_availability(self.wishlist, self.index).get(module, {})
+        free_n = availability.get("free_engineers", 0)
+        total_n = availability.get("total_engineers", len(entries))
+        subtitle = f"{free_n}/{total_n} engineer(s) still free for this blueprint"
+
+        self._show_popup(
+            event,
+            title=module,
+            subtitle=subtitle,
+            columns=("engineer", "max_grade", "status"),
+            headings={"engineer": "Engineer", "max_grade": "Max grade", "status": "Status"},
+            widths={"engineer": 150, "max_grade": 65, "status": 230},
+            rows=rows,
+        )
+
+    def show_engineer_popup(self, event, engineer_name):
+        eng = next((e for e in self.engineers if e["name"] == engineer_name), None)
+        if eng is None:
+            return
+
+        _, engineer_owner = matching.compute_ownership(self.wishlist, self.index)
+        owner_idx = engineer_owner.get(engineer_name)
+        if owner_idx is None:
+            subtitle = "Currently free - no pin used here yet."
+        else:
+            holder = self.wishlist[owner_idx]
+            subtitle = f"Currently pinned to: {holder['module']} ({matching.item_recipe(holder)}) G{holder['grade']}"
+            if holder.get("done"):
+                subtitle += " [Pinned]"
+
+        pinned_module = self.wishlist[owner_idx]["module"] if owner_idx is not None else None
+
+        rows = []
+        for bp in sorted(eng.get("blueprints", []), key=lambda b: b["module"].lower()):
+            note = "← pinned here" if bp["module"] == pinned_module else ""
+            rows.append((bp["module"], f"G{bp['max_grade']}", note))
+
+        self._show_popup(
+            event,
+            title=self.fmt_eng(engineer_name),
+            subtitle=subtitle,
+            columns=("module", "max_grade", "note"),
+            headings={"module": "Blueprint", "max_grade": "Max grade", "note": ""},
+            widths={"module": 190, "max_grade": 65, "note": 100},
+            rows=rows,
+        )
+
+    def _show_popup(self, event, title, subtitle, columns, headings, widths, rows):
+        self._close_popup()
+
+        popup = tk.Toplevel(self)
+        popup.overrideredirect(True)
+        popup.attributes("-topmost", True)
+        self._popup = popup
+
+        card = ttk.Frame(popup, relief="solid", borderwidth=1, padding=8)
+        card.pack(fill="both", expand=True)
+
+        ttk.Label(card, text=title, font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
+        ttk.Label(
+            card, text=subtitle, foreground="#666666", wraplength=320, justify="left",
+        ).pack(anchor="w", pady=(0, 6))
+
+        tree = ttk.Treeview(card, columns=columns, show="headings", height=min(10, max(1, len(rows))))
+        for col in columns:
+            tree.heading(col, text=headings.get(col, col))
+            tree.column(col, width=widths.get(col, 100), anchor="w")
+        for row in rows:
+            tree.insert("", "end", values=row)
+        tree.pack(fill="both", expand=True)
+
+        ttk.Button(card, text="Close", command=self._close_popup).pack(anchor="e", pady=(6, 0))
+
+        popup.update_idletasks()
+        width = popup.winfo_reqwidth()
+        height = popup.winfo_reqheight()
+        screen_w = self.winfo_screenwidth()
+        screen_h = self.winfo_screenheight()
+        x = min(event.x_root + 12, max(0, screen_w - width - 8))
+        y = min(event.y_root + 12, max(0, screen_h - height - 8))
+        popup.geometry(f"{width}x{height}+{x}+{y}")
+
+        popup.focus_force()
+        popup.bind("<Escape>", lambda e: self._close_popup())
+        popup.bind("<FocusOut>", self._on_popup_focus_out)
+
+    def _on_popup_focus_out(self, event):
+        # Tk fires FocusOut when focus moves to a child widget inside the
+        # same popup (e.g. the Close button) too - only actually close once
+        # focus has left the popup toplevel entirely.
+        if self._popup is None:
+            return
+        self.after(50, self._close_popup_if_unfocused)
+
+    def _close_popup_if_unfocused(self):
+        if self._popup is None:
+            return
+        try:
+            focused = self._popup.focus_get()
+        except (tk.TclError, KeyError):
+            focused = None
+        if focused is None:
+            self._close_popup()
+
+    def _close_popup(self):
+        if self._popup is not None:
+            try:
+                self._popup.destroy()
+            except tk.TclError:
+                pass
+            self._popup = None
+
     def refresh_module_panel(self):
         for row in self.ref_tree.get_children():
             self.ref_tree.delete(row)
@@ -824,6 +978,7 @@ class PlannerApp(tk.Tk):
 
             self.ref_tree.insert(
                 "", "end",
+                iid=row["module"],
                 values=(row["category"], row["module"], f"G{max_g}", avail_display, f"{free_n}/{total_n}"),
                 tags=(tag,),
             )
@@ -863,6 +1018,7 @@ class PlannerApp(tk.Tk):
                     used_for += " [Pinned]"
             exclusive_modules = self.sole_g5.get(name, [])
             rows.append({
+                "name": name,
                 "display": self.fmt_eng(name),
                 "sort_name": name.lower(),
                 "used": used,
@@ -891,6 +1047,7 @@ class PlannerApp(tk.Tk):
                 tags.append("critical")
             self.eng_tree.insert(
                 "", "end",
+                iid=row["name"],
                 values=(row["display"], status, row["exclusive_display"], row["used_for"] or "-"),
                 tags=tuple(tags),
             )

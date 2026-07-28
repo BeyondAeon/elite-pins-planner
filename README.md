@@ -146,6 +146,15 @@ Below the module reference is a list of all 25 ship engineers:
 Also sortable by clicking the column headers, and updates automatically
 alongside everything else.
 
+## Click a row for details
+
+Click any row in the **module reference** panel to get a temporary popup
+listing every engineer who offers that blueprint, their max grade, and
+whether they're free or already pinned to something. Click any row in the
+**engineers** panel to get a popup listing every blueprint that engineer
+offers, with a note on whichever one they're currently pinned to. Press
+Escape, click Close, or click elsewhere to dismiss the popup.
+
 ## Blueprint dropdown is grouped by slot type
 
 The Blueprint dropdown is organised into Elite Dangerous's own outfitting
