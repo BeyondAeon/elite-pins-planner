@@ -6,3 +6,8 @@ wishlist.json
 # Python
 __pycache__/
 *.pyc
+
+# PyInstaller build output (see build.bat) - generated, not source.
+build/
+dist/
+*.spec

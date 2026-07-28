@@ -20,6 +20,28 @@ python.org installer on Windows - no `pip install` needed).
 python app.py
 ```
 
+## Building a standalone Windows .exe
+
+If you want an `ElitePinsPlanner.exe` that runs without a Python install
+(e.g. to hand to someone else, or just double-click yourself), run:
+
+```
+build.bat
+```
+
+This installs [PyInstaller](https://pyinstaller.org/) if it isn't already
+present, then packages `app.py` and the `data/*.json` files into a single
+`dist\ElitePinsPlanner.exe`. You don't need this just to use the app -
+`python app.py` is all that's required day-to-day; this is only for
+producing a shareable/standalone build. The `.exe` still saves your plan
+to `%LOCALAPPDATA%\elitepins\wishlist.json` no matter where you run or
+move it from.
+
+PyInstaller's `build/` and `dist/` output folders and the generated
+`.spec` file are excluded from version control (see `.gitignore`) - they're
+generated build output, not source. `build.bat` itself is tracked, since
+it's the build tooling/instructions.
+
 ## Where your plan is saved
 
 Your plan is saved as `wishlist.json` in a per-user data folder, kept
@@ -172,15 +194,20 @@ on always shows current availability.
 
 - `app.py` - Tkinter GUI, the thing you run.
 - `matching.py` - the planning/conflict logic (pure Python, no GUI deps,
-  has its own tests).
+  has its own tests), plus the per-user data directory logic.
 - `data/engineers.json` - all 25 ship engineers with their blueprints,
   max grades, locations, unlock requirements, and a `colonia` flag
   (sourced from INARA).
 - `data/blueprints.json` - named blueprint effects per module (e.g.
   Thrusters -> Clean/Dirty/Reinforced), used to tell variants apart and
   catch true duplicates (sourced from INARA).
+- `data/module_categories.json` - which outfitting slot type (Core /
+  Optional / Weapons / Utility) each module belongs to, used to group the
+  Blueprint dropdown and the reference panels.
 - `test_matching.py` - run with `python test_matching.py` to sanity-check
   the logic.
+- `build.bat` - packages the app into a standalone `ElitePinsPlanner.exe`
+  via PyInstaller (see "Building a standalone Windows .exe" above).
 
 ## Notes / limitations
 

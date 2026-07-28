@@ -24,12 +24,28 @@ this script) - see matching.get_data_dir() for exactly where.
 
 import os
 import shutil
+import sys
 import tkinter as tk
 from tkinter import ttk, messagebox
 
 import matching
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+
+def _app_base_dir():
+    """
+    Directory to load bundled resources (data/*.json) from. Normally
+    that's just next to this script - but when built into a standalone
+    .exe with PyInstaller (see build.bat), the script doesn't live on
+    disk as itself: bundled files are unpacked to a temp folder at
+    runtime, reported via sys._MEIPASS. Falls back to the executable's
+    own folder for other freezers that don't set _MEIPASS.
+    """
+    if getattr(sys, "frozen", False):
+        return getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+HERE = _app_base_dir()
 DATA_PATH = os.path.join(HERE, "data", "engineers.json")
 BLUEPRINTS_PATH = os.path.join(HERE, "data", "blueprints.json")
 CATEGORIES_PATH = os.path.join(HERE, "data", "module_categories.json")
