@@ -13,6 +13,13 @@ on:
       - "v*"
   workflow_dispatch: {}
 
+# The default GITHUB_TOKEN is read-only unless a workflow explicitly asks
+# for write access - without this, the "Attach to GitHub Release" step
+# fails with "Resource not accessible by integration" even though the
+# build itself succeeds.
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
