@@ -1,0 +1,46 @@
+name: Build Windows executable
+
+# Runs on a real windows-latest runner (Linux can't produce a Windows .exe),
+# so PyInstaller output actually matches what build.bat would produce locally.
+#
+# - Push a tag like v1.0.0 -> builds the exe AND publishes it to a GitHub
+#   Release automatically.
+# - "Run workflow" from the Actions tab (workflow_dispatch) -> just builds
+#   it and attaches it as a downloadable build artifact, no release needed.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Build ElitePinsPlanner.exe
+        run: >
+          python -m PyInstaller --noconfirm --onefile --windowed
+          --name ElitePinsPlanner
+          --add-data "data;data"
+          app.py
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElitePinsPlanner-windows-exe
+          path: dist/ElitePinsPlanner.exe
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/ElitePinsPlanner.exe

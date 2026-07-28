@@ -42,6 +42,16 @@ PyInstaller's `build/` and `dist/` output folders and the generated
 generated build output, not source. `build.bat` itself is tracked, since
 it's the build tooling/instructions.
 
+### Automatic builds via GitHub Actions
+
+`.github/workflows/build-exe.yml` builds the same `.exe` on a real Windows
+runner in CI, so you don't need a Windows machine at all:
+
+- Push a version tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) and
+  it builds the exe and attaches it to a new GitHub Release automatically.
+- Or trigger it manually from the repo's **Actions** tab ("Run workflow")
+  to just get a downloadable build artifact without cutting a release.
+
 ## Where your plan is saved
 
 Your plan is saved as `wishlist.json` in a per-user data folder, kept
