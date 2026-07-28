@@ -1,0 +1,6 @@
+# User's live plan data - this is save-file-like state, not source code.
+wishlist.json
+
+# Python
+__pycache__/
+*.pyc

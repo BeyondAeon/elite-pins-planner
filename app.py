@@ -1,0 +1,858 @@
+"""
+Elite Dangerous - Engineer Pin Planner
+
+Pick a blueprint, effect, grade, and which engineer to pin it at (only
+engineers who actually offer that blueprint are selectable, and each
+option shows whether it's free or already taken). Use it both to PLAN
+pins you still want, and to TRACK ones you've already made in game (mark
+them "Pinned"). Since each engineer only lets you pin ONE blueprint, the
+app flags:
+  - Duplicate: you've already added this exact blueprint+effect+grade.
+  - Conflict: the engineer you picked is already claimed by another
+    item on your list (an already-"Pinned" item always wins a conflict,
+    since that one is real and can't be undone by the plan).
+
+You can change your mind about which engineer to use for an existing
+item at any time (double-click its "Pinned at" cell, or select it and
+click "Change engineer...") to try and optimise your choices - the
+picker shows you exactly what's free and what's already taken.
+
+Run with:  python app.py
+Your plan is saved automatically to wishlist.json next to this file.
+"""
+
+import os
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+import matching
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA_PATH = os.path.join(HERE, "data", "engineers.json")
+BLUEPRINTS_PATH = os.path.join(HERE, "data", "blueprints.json")
+CATEGORIES_PATH = os.path.join(HERE, "data", "module_categories.json")
+WISHLIST_PATH = os.path.join(HERE, "wishlist.json")
+
+NEW_ITEM_SENTINEL = -1  # "item index" used when there's no existing row yet (Add form)
+
+
+class PlannerApp(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("Elite Dangerous - Engineer Pin Planner")
+        self.geometry("1260x620")
+        self.minsize(760, 440)
+
+        self.engineers = matching.load_engineers(DATA_PATH)
+        self.index = matching.build_module_index(self.engineers)
+        self.modules = matching.all_modules(self.index)
+        self.recipes_index = matching.load_blueprint_recipes(BLUEPRINTS_PATH)
+        self.wishlist = matching.load_wishlist(WISHLIST_PATH)
+        self.colonia_names = {e["name"] for e in self.engineers if e.get("colonia")}
+        self.sole_g5 = matching.sole_g5_sources(self.index)
+
+        self.category_order, self.module_categories = matching.load_module_categories(CATEGORIES_PATH)
+        self.module_combo_values, self.module_dividers = self._build_module_dropdown_values(
+            self.category_order, self.module_categories,
+        )
+        self.category_rank = {cat: i for i, cat in enumerate(self.category_order)}
+
+        # display string -> {"engineer": raw name, "status": "free" or "taken by ..."}
+        self.add_engineer_lookup = {}
+
+        # sort state for the plan list and right-hand reference panels -
+        # default groups modules the same way as the Blueprint dropdown
+        # (Core, Optional, Weapons, Utility), alphabetical within each group.
+        self.tree_sort_state = {"column": "category", "reverse": False}
+        self.ref_sort_state = {"column": "category", "reverse": False}
+        # Default: engineers who are the ONLY G5 source for something float
+        # to the top - those are the ones most worth deciding about first.
+        self.eng_sort_state = {"column": "exclusive", "reverse": False}
+
+        self._build_widgets()
+        self.refresh()
+
+    # ---------- display helpers ----------
+
+    def fmt_eng(self, name):
+        if not name:
+            return name
+        return f"{name} (Colonia)" if name in self.colonia_names else name
+
+    def fmt_option(self, eng, status):
+        label = "free" if status == "free" else status
+        return f"{self.fmt_eng(eng)} — {label}"
+
+    def style_module_dropdown(self):
+        """
+        Best-effort: colours individual entries in the Blueprint dropdown's
+        popup list to match the module reference panel - black if fully
+        available, orange if reduced (some but not all engineers used up),
+        grey if no engineer offering it is free right now. ttk.Combobox has
+        no public per-item styling API, so this reaches into the private Tk
+        listbox behind the popdown; if that ever breaks on some platform or
+        Tk version, we just silently skip the colouring rather than crash.
+        """
+        try:
+            popdown = self.module_combo.tk.call("ttk::combobox::PopdownWindow", self.module_combo)
+            listbox = f"{popdown}.f.l"
+            availability = matching.module_availability(self.wishlist, self.index)
+            for idx, value in enumerate(self.module_combo_values):
+                if value in self.module_dividers:
+                    color = "#444444"
+                else:
+                    info = availability.get(value)
+                    if not info:
+                        color = "black"
+                    elif info["available_grade"] == 0:
+                        color = "#a0a0a0"
+                    elif info["available_grade"] < info["max_grade"]:
+                        color = "#a0522d"
+                    else:
+                        color = "black"
+                self.module_combo.tk.call(listbox, "itemconfigure", idx, "-foreground", color)
+        except tk.TclError:
+            pass
+
+    def _build_module_dropdown_values(self, category_order, module_categories):
+        """
+        Builds the Blueprint dropdown's values: modules grouped by slot
+        type (Core / Optional / Weapons / Utility) in that order, each
+        group preceded by a named, non-selectable-looking divider line.
+        Returns (values, dividers) where dividers is the set of divider
+        strings so the app can recognise and ignore them if picked.
+        """
+        grouped = matching.grouped_module_list(self.index, category_order, module_categories)
+        values = []
+        dividers = set()
+        for category, modules in grouped:
+            divider = f"── {category.upper()} ──"
+            dividers.add(divider)
+            values.append(divider)
+            values.extend(modules)
+        return values, dividers
+
+    # ---------- UI construction ----------
+
+    def _build_widgets(self):
+        self.main_paned = ttk.Panedwindow(self, orient="horizontal")
+        self.main_paned.pack(fill="both", expand=True)
+
+        left = ttk.Frame(self.main_paned)
+        right = ttk.Frame(self.main_paned)
+        self.main_paned.add(left, weight=3)
+        self.main_paned.add(right, weight=1)
+
+        self._build_left(left)
+        self._build_right(right)
+
+    def _build_left(self, left):
+        top = ttk.Frame(left, padding=10)
+        top.pack(fill="x")
+
+        # Two rows instead of one long one, so the Add button never ends up
+        # off-screen just because the window (or the right-hand panel) is
+        # wide/narrow at a given moment - each row is much shorter on its own.
+        ttk.Label(top, text="Blueprint:").grid(row=0, column=0, sticky="w")
+        self.module_var = tk.StringVar()
+        self.module_combo = ttk.Combobox(
+            top, textvariable=self.module_var, values=self.module_combo_values,
+            state="readonly", width=28,
+        )
+        self.module_combo.grid(row=0, column=1, padx=(4, 12), pady=(0, 6))
+        self.module_combo.bind("<<ComboboxSelected>>", self.on_module_selected)
+        self.module_combo.bind("<Button-1>", lambda e: self.style_module_dropdown())
+
+        ttk.Label(top, text="Effect:").grid(row=0, column=2, sticky="w")
+        self.recipe_var = tk.StringVar()
+        self.recipe_combo = ttk.Combobox(
+            top, textvariable=self.recipe_var, state="readonly", width=18,
+        )
+        self.recipe_combo.grid(row=0, column=3, padx=(4, 12), pady=(0, 6))
+
+        ttk.Label(top, text="Grade:").grid(row=0, column=4, sticky="w")
+        self.grade_var = tk.StringVar()
+        self.grade_combo = ttk.Combobox(
+            top, textvariable=self.grade_var, state="readonly", width=5,
+        )
+        self.grade_combo.grid(row=0, column=5, padx=(4, 0), pady=(0, 6))
+        self.grade_combo.bind("<<ComboboxSelected>>", self.on_grade_selected)
+
+        ttk.Label(top, text="Pin at:").grid(row=1, column=0, sticky="w")
+        self.engineer_var = tk.StringVar()
+        self.engineer_combo = ttk.Combobox(
+            top, textvariable=self.engineer_var, state="readonly", width=30,
+        )
+        self.engineer_combo.grid(row=1, column=1, columnspan=3, padx=(4, 12), sticky="we")
+        self.engineer_combo.bind("<<ComboboxSelected>>", self.on_engineer_selected)
+
+        ttk.Button(top, text="Add to plan", command=self.add_item).grid(row=1, column=4, columnspan=2, sticky="w")
+
+        self.engineer_hint_var = tk.StringVar()
+        ttk.Label(
+            top, textvariable=self.engineer_hint_var, foreground="#a0522d", wraplength=520, justify="left",
+        ).grid(row=2, column=0, columnspan=6, sticky="w", pady=(4, 0))
+
+        bottom_buttons = ttk.Frame(left, padding=(10, 6, 10, 6))
+        bottom_buttons.pack(fill="x")
+        ttk.Button(bottom_buttons, text="Change engineer...", command=self.change_engineer_selected).pack(side="left")
+        ttk.Button(bottom_buttons, text="Toggle Pinned/Planned", command=self.toggle_done).pack(side="left", padx=6)
+        ttk.Button(bottom_buttons, text="Remove selected", command=self.remove_selected).pack(side="left")
+        ttk.Button(bottom_buttons, text="Clear all", command=self.clear_all).pack(side="left", padx=6)
+        ttk.Label(
+            bottom_buttons,
+            text='Tip: double-click a row\'s "Pinned at" cell to try a different engineer; '
+                 'double-click elsewhere to toggle Pinned/Planned.',
+            foreground="#666666",
+        ).pack(side="left", padx=12)
+
+        columns = ("category", "module", "recipe", "grade", "engineer", "state", "issue", "alternatives", "note")
+        self.tree_headings = {
+            "category": "Category",
+            "module": "Blueprint",
+            "recipe": "Effect",
+            "grade": "Grade",
+            "engineer": "Pinned at",
+            "state": "State",
+            "issue": "Issue",
+            "alternatives": "Other engineers who offer it",
+            "note": "Note",
+        }
+        widths = {
+            "category": 70, "module": 165, "recipe": 115, "grade": 85, "engineer": 160,
+            "state": 70, "issue": 80, "alternatives": 220, "note": 250,
+        }
+
+        tree_frame = ttk.Frame(left, padding=(10, 0, 10, 0))
+        tree_frame.pack(fill="both", expand=True)
+        tree_frame.columnconfigure(0, weight=1)
+        tree_frame.rowconfigure(0, weight=1)
+
+        self.tree = ttk.Treeview(tree_frame, columns=columns, show="headings", height=18)
+        for col in columns:
+            self.tree.column(col, width=widths[col], anchor="w")
+        self.update_tree_headings()  # sets header text + click-to-sort commands
+
+        vsb = ttk.Scrollbar(tree_frame, orient="vertical", command=self.tree.yview)
+        hsb = ttk.Scrollbar(tree_frame, orient="horizontal", command=self.tree.xview)
+        self.tree.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        vsb.grid(row=0, column=1, sticky="ns")
+        hsb.grid(row=1, column=0, sticky="ew")
+        self.tree.bind("<Double-1>", self.on_tree_double_click)
+
+        self.tree.tag_configure("ok", foreground="black")
+        self.tree.tag_configure("pinned", foreground="#0a6e0a")
+        self.tree.tag_configure("conflict", foreground="#a0522d", background="#fde2d0")
+        self.tree.tag_configure("duplicate", foreground="#a0a0a0", background="#fff2d6")
+        self.tree.tag_configure("max_grade", font=("TkDefaultFont", 9, "bold"))
+
+        self.status_label = ttk.Label(left, padding=(10, 8, 10, 10), font=("TkDefaultFont", 10, "bold"))
+        self.status_label.pack(fill="x")
+
+    def _build_right(self, right):
+        vpaned = ttk.Panedwindow(right, orient="vertical")
+        vpaned.pack(fill="both", expand=True)
+
+        module_frame = ttk.Frame(vpaned)
+        engineer_frame = ttk.Frame(vpaned)
+        vpaned.add(module_frame, weight=1)
+        vpaned.add(engineer_frame, weight=1)
+
+        self._build_module_panel(module_frame)
+        self._build_engineer_panel(engineer_frame)
+
+    def _build_module_panel(self, container):
+        ttk.Label(
+            container, text="Module reference", font=("TkDefaultFont", 10, "bold"),
+        ).pack(anchor="w", padx=8, pady=(8, 2))
+        ttk.Label(
+            container,
+            text="Every blueprint's best grade anywhere, and what's still "
+                 "reachable given engineers already used in your plan.",
+            foreground="#666666", wraplength=300, justify="left",
+        ).pack(anchor="w", padx=8, pady=(0, 8))
+
+        columns = ("category", "module", "max_grade", "avail_grade", "free")
+        self.ref_headings = {
+            "category": "Category",
+            "module": "Blueprint",
+            "max_grade": "Max grade",
+            "avail_grade": "Still available",
+            "free": "Free engineers",
+        }
+        widths = {"category": 75, "module": 150, "max_grade": 70, "avail_grade": 95, "free": 85}
+
+        ref_frame = ttk.Frame(container)
+        ref_frame.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        ref_frame.columnconfigure(0, weight=1)
+        ref_frame.rowconfigure(0, weight=1)
+
+        self.ref_tree = ttk.Treeview(ref_frame, columns=columns, show="headings", height=14)
+        for col in columns:
+            self.ref_tree.column(col, width=widths[col], anchor="w")
+        self.update_ref_headings()  # sets header text + click-to-sort commands
+
+        # Horizontal + vertical scrollbars, since the right panel may be
+        # narrower than all the columns want - nothing should be invisibly
+        # clipped, just scrollable.
+        ref_vsb = ttk.Scrollbar(ref_frame, orient="vertical", command=self.ref_tree.yview)
+        ref_hsb = ttk.Scrollbar(ref_frame, orient="horizontal", command=self.ref_tree.xview)
+        self.ref_tree.configure(yscrollcommand=ref_vsb.set, xscrollcommand=ref_hsb.set)
+        self.ref_tree.grid(row=0, column=0, sticky="nsew")
+        ref_vsb.grid(row=0, column=1, sticky="ns")
+        ref_hsb.grid(row=1, column=0, sticky="ew")
+
+        self.ref_tree.tag_configure("full", foreground="black")
+        self.ref_tree.tag_configure("reduced", foreground="#a0522d")
+        self.ref_tree.tag_configure("unavailable", foreground="#a0a0a0")
+
+    def _build_engineer_panel(self, container):
+        ttk.Label(
+            container, text="Engineers", font=("TkDefaultFont", 10, "bold"),
+        ).pack(anchor="w", padx=8, pady=(8, 2))
+        ttk.Label(
+            container,
+            text="All 25 ship engineers - greyed out once their one pin "
+                 "slot is used by something in your plan.",
+            foreground="#666666", wraplength=300, justify="left",
+        ).pack(anchor="w", padx=8, pady=(0, 8))
+
+        columns = ("engineer", "status", "exclusive", "used_for")
+        self.eng_headings = {
+            "engineer": "Engineer",
+            "status": "Status",
+            "exclusive": "Sole G5 source for",
+            "used_for": "Pinned to",
+        }
+        widths = {"engineer": 135, "status": 50, "exclusive": 150, "used_for": 190}
+
+        eng_frame = ttk.Frame(container)
+        eng_frame.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        eng_frame.columnconfigure(0, weight=1)
+        eng_frame.rowconfigure(0, weight=1)
+
+        self.eng_tree = ttk.Treeview(eng_frame, columns=columns, show="headings", height=14)
+        for col in columns:
+            self.eng_tree.column(col, width=widths[col], anchor="w")
+        self.update_eng_headings()
+
+        eng_vsb = ttk.Scrollbar(eng_frame, orient="vertical", command=self.eng_tree.yview)
+        eng_hsb = ttk.Scrollbar(eng_frame, orient="horizontal", command=self.eng_tree.xview)
+        self.eng_tree.configure(yscrollcommand=eng_vsb.set, xscrollcommand=eng_hsb.set)
+        self.eng_tree.grid(row=0, column=0, sticky="nsew")
+        eng_vsb.grid(row=0, column=1, sticky="ns")
+        eng_hsb.grid(row=1, column=0, sticky="ew")
+
+        self.eng_tree.tag_configure("free", foreground="black")
+        self.eng_tree.tag_configure("used", foreground="#a0a0a0")
+        self.eng_tree.tag_configure("critical", font=("TkDefaultFont", 9, "bold"))
+
+    def on_module_selected(self, event=None):
+        module = self.module_var.get()
+
+        if module in self.module_dividers:
+            # A section header got picked, not an actual blueprint - clear
+            # the dependent fields and prompt for a real selection instead
+            # of treating the divider text as a module.
+            self.grade_combo["values"] = []
+            self.grade_var.set("")
+            self.recipe_combo["values"] = []
+            self.recipe_var.set("")
+            self.engineer_combo["values"] = []
+            self.engineer_var.set("")
+            self.engineer_hint_var.set("That's a section header - pick a blueprint underneath it.")
+            return
+
+        # Only offer grades still reachable via at least one engineer who
+        # isn't already committed to something else in the plan - no point
+        # letting you pick a grade that's already fully spoken for.
+        availability = matching.module_availability(self.wishlist, self.index)
+        avail_g = availability.get(module, {}).get("available_grade", 0)
+        grades = [str(g) for g in range(1, avail_g + 1)]
+        self.grade_combo["values"] = grades
+        self.grade_var.set(grades[-1] if grades else "")
+
+        recipes = matching.recipes_for_module(self.recipes_index, module)
+        self.recipe_combo["values"] = recipes
+        if recipes:
+            self.recipe_var.set(recipes[0])
+
+        self.update_engineer_options()
+
+        if module and not grades:
+            self.engineer_hint_var.set(
+                f"⚠ Every engineer who offers {module} is already used "
+                "elsewhere in your plan - free one up to add this."
+            )
+
+    def on_grade_selected(self, event=None):
+        self.update_engineer_options()
+
+    def update_engineer_options(self):
+        module = self.module_var.get()
+        grade_str = self.grade_var.get()
+        self.add_engineer_lookup = {}
+        if not module or not grade_str:
+            self.engineer_combo["values"] = []
+            self.engineer_var.set("")
+            self.engineer_hint_var.set("")
+            return
+
+        grade = int(grade_str)
+        options = matching.engineer_options_with_status(self.wishlist, self.index, NEW_ITEM_SENTINEL, module, grade)
+        display_values = []
+        default_display = None
+        for eng, status in options:
+            disp = self.fmt_option(eng, status)
+            self.add_engineer_lookup[disp] = {"engineer": eng, "status": status}
+            display_values.append(disp)
+            if status == "free" and default_display is None:
+                default_display = disp
+
+        self.engineer_combo["values"] = display_values
+        chosen = default_display or (display_values[0] if display_values else "")
+        self.engineer_var.set(chosen)
+        self.on_engineer_selected()
+
+    def on_engineer_selected(self, event=None):
+        disp = self.engineer_var.get()
+        info = self.add_engineer_lookup.get(disp)
+        if not info or info["status"] == "free":
+            self.engineer_hint_var.set("")
+        else:
+            self.engineer_hint_var.set(
+                f"⚠ {self.fmt_eng(info['engineer'])} is already {info['status']}. "
+                "You'd need to remove or reassign that item to free them up."
+            )
+
+    # ---------- actions ----------
+
+    def add_item(self):
+        module = self.module_var.get()
+        recipe = self.recipe_var.get()
+        grade_str = self.grade_var.get()
+        disp = self.engineer_var.get()
+        info = self.add_engineer_lookup.get(disp)
+        if not module or not grade_str or not recipe or not info:
+            messagebox.showwarning(
+                "Missing selection",
+                "Pick a blueprint, effect, grade, and engineer first.",
+            )
+            return
+        grade = int(grade_str)
+        engineer = info["engineer"]
+
+        new_key = (module, recipe, grade)
+        for item in self.wishlist:
+            if matching.item_key(item) == new_key:
+                messagebox.showinfo(
+                    "Already on the list",
+                    f"{module} - {recipe} G{grade} is already in your plan. "
+                    "No need to pin the same blueprint twice.",
+                )
+                return
+
+        if info["status"] != "free":
+            proceed = messagebox.askyesno(
+                "Engineer already pinned elsewhere",
+                f"{self.fmt_eng(engineer)} is already {info['status']}.\n\n"
+                "To actually get this pin, you'd need to remove or reassign that item "
+                "first. Add this to your plan anyway, shown as a conflict to resolve later?",
+            )
+            if not proceed:
+                return
+
+        self.wishlist.append({
+            "module": module, "recipe": recipe, "grade": grade,
+            "engineer": engineer, "done": False,
+        })
+        self._persist()
+        self.refresh()
+
+    def on_tree_double_click(self, event):
+        region = self.tree.identify_region(event.x, event.y)
+        if region != "cell":
+            return
+        row_id = self.tree.identify_row(event.y)
+        if not row_id:
+            return
+        col_id = self.tree.identify_column(event.x)  # e.g. "#4"
+        col_index = int(col_id.replace("#", "")) - 1
+        col_name = self.tree["columns"][col_index]
+        idx = int(row_id)
+        if col_name == "engineer":
+            self.change_engineer_dialog(idx)
+        else:
+            self.toggle_done_index(idx)
+
+    def toggle_done_index(self, idx):
+        self.wishlist[idx]["done"] = not self.wishlist[idx].get("done", False)
+        self._persist()
+        self.refresh()
+
+    def toggle_done(self):
+        sel = self.tree.selection()
+        if not sel:
+            messagebox.showinfo("No row selected", "Select a row first.")
+            return
+        self.toggle_done_index(int(sel[0]))
+
+    def change_engineer_selected(self):
+        sel = self.tree.selection()
+        if not sel:
+            messagebox.showinfo("No row selected", "Select a row first.")
+            return
+        self.change_engineer_dialog(int(sel[0]))
+
+    def change_engineer_dialog(self, idx):
+        item = self.wishlist[idx]
+        module, grade = item["module"], item["grade"]
+        recipe = matching.item_recipe(item)
+        options = matching.engineer_options_with_status(self.wishlist, self.index, idx, module, grade)
+        if not options:
+            messagebox.showinfo("No engineers", f"No engineer offers {module} at grade {grade}.")
+            return
+
+        lookup = {}
+        display_values = []
+        current_display = None
+        for eng, status in options:
+            disp = self.fmt_option(eng, status)
+            lookup[disp] = eng
+            display_values.append(disp)
+            if eng == item.get("engineer"):
+                current_display = disp
+
+        dialog = tk.Toplevel(self)
+        dialog.title("Change engineer")
+        dialog.resizable(False, False)
+        dialog.transient(self)
+
+        ttk.Label(
+            dialog, text=f"{module} — {recipe} G{grade}",
+            font=("TkDefaultFont", 10, "bold"), padding=(12, 12, 12, 0),
+        ).pack(anchor="w")
+        ttk.Label(
+            dialog, text="Choose which engineer to pin this at:",
+            padding=(12, 4, 12, 4),
+        ).pack(anchor="w")
+
+        combo_var = tk.StringVar(value=current_display or display_values[0])
+        combo = ttk.Combobox(dialog, values=display_values, textvariable=combo_var, state="readonly", width=42)
+        combo.pack(padx=12, pady=(0, 6))
+
+        hint_var = tk.StringVar()
+        ttk.Label(dialog, textvariable=hint_var, foreground="#a0522d", padding=(12, 0, 12, 8), wraplength=380).pack(anchor="w")
+
+        def update_hint(event=None):
+            disp = combo_var.get()
+            eng, status = next((o for o in options if self.fmt_option(*o) == disp), (None, None))
+            if status and status != "free":
+                hint_var.set(f"⚠ Already {status}.")
+            else:
+                hint_var.set("✓ Free.")
+
+        combo.bind("<<ComboboxSelected>>", update_hint)
+        update_hint()
+
+        btns = ttk.Frame(dialog, padding=(12, 0, 12, 12))
+        btns.pack(fill="x")
+
+        def confirm():
+            new_engineer = lookup.get(combo_var.get())
+            if new_engineer:
+                self.wishlist[idx]["engineer"] = new_engineer
+                self._persist()
+                self.refresh()
+            dialog.destroy()
+
+        ttk.Button(btns, text="Update", command=confirm).pack(side="right")
+        ttk.Button(btns, text="Cancel", command=dialog.destroy).pack(side="right", padx=6)
+
+        dialog.grab_set()
+        dialog.wait_window()
+
+    def remove_selected(self):
+        sel = self.tree.selection()
+        if not sel:
+            return
+        idx = int(sel[0])
+        del self.wishlist[idx]
+        self._persist()
+        self.refresh()
+
+    def clear_all(self):
+        if not self.wishlist:
+            return
+        if messagebox.askyesno("Clear all", "Remove everything from your plan?"):
+            self.wishlist = []
+            self._persist()
+            self.refresh()
+
+    def _persist(self):
+        matching.save_wishlist(WISHLIST_PATH, self.wishlist)
+
+    # ---------- rendering ----------
+
+    def sort_tree(self, column):
+        if self.tree_sort_state["column"] == column:
+            self.tree_sort_state["reverse"] = not self.tree_sort_state["reverse"]
+        else:
+            self.tree_sort_state = {"column": column, "reverse": False}
+        self.refresh()
+
+    def update_tree_headings(self):
+        arrow = " ▼" if self.tree_sort_state["reverse"] else " ▲"
+        for col, label in self.tree_headings.items():
+            text = label + (arrow if col == self.tree_sort_state["column"] else "")
+            self.tree.heading(col, text=text, command=lambda c=col: self.sort_tree(c))
+
+    def refresh(self):
+        for row in self.tree.get_children():
+            self.tree.delete(row)
+
+        results = matching.compute_plan(self.wishlist, self.index)
+        pinned_count = 0
+        planned_ok_count = 0
+        dup_count = 0
+        conflict_count = 0
+
+        row_records = []
+        for i, r in enumerate(results):
+            grade_display = f"G{r['grade']}" + (" (MAX)" if r["is_max_grade"] else "")
+            others = [self.fmt_eng(e) for e in r["eligible"] if e != r["engineer"]]
+            engineer_display = self.fmt_eng(r["engineer"]) or "-"
+            category = self.module_categories.get(r["module"], matching.OTHER_CATEGORY)
+            tags = []
+            issue, note = "", ""
+
+            if r["duplicate"]:
+                dup_count += 1
+                issue = "Duplicate"
+                note = "Same blueprint, effect, and grade already in your plan above."
+                tags.append("duplicate")
+                state = "-"
+            elif r["conflict"]:
+                conflict_count += 1
+                issue = "Conflict"
+                note = (
+                    f"To pin this at {engineer_display}, remove or reassign "
+                    f"{r['conflict_with']} above — it's already using that engineer."
+                )
+                tags.append("conflict")
+                state = "Pinned" if r["done"] else "Planned"
+            else:
+                state = "Pinned" if r["done"] else "Planned"
+                if r["done"]:
+                    pinned_count += 1
+                    tags.append("pinned")
+                else:
+                    planned_ok_count += 1
+                    tags.append("ok")
+
+            if r["is_max_grade"] and not r["duplicate"]:
+                tags.append("max_grade")
+
+            row_records.append({
+                "iid": str(i),
+                "category": category,
+                "category_rank": self.category_rank.get(category, len(self.category_order)),
+                "module": r["module"],
+                "recipe": r["recipe"],
+                "grade": r["grade"],
+                "grade_display": grade_display,
+                "engineer_display": engineer_display,
+                "state": state,
+                "issue": issue,
+                "alternatives": ", ".join(others) or "-",
+                "note": note,
+                "tags": tuple(tags),
+            })
+
+        # Stable pre-sort alphabetically by blueprint so ties within any
+        # chosen column (especially "category") come out consistently.
+        row_records.sort(key=lambda row: row["module"].lower())
+
+        tree_sort_keys = {
+            "category": lambda row: row["category_rank"],
+            "module": lambda row: row["module"].lower(),
+            "recipe": lambda row: row["recipe"].lower(),
+            "grade": lambda row: row["grade"],
+            "engineer": lambda row: row["engineer_display"].lower(),
+            "state": lambda row: row["state"],
+            "issue": lambda row: row["issue"],
+        }
+        tree_column = self.tree_sort_state["column"]
+        row_records.sort(
+            key=tree_sort_keys.get(tree_column, tree_sort_keys["category"]),
+            reverse=self.tree_sort_state["reverse"],
+        )
+
+        for row in row_records:
+            self.tree.insert(
+                "", "end", iid=row["iid"],
+                values=(
+                    row["category"], row["module"], row["recipe"], row["grade_display"],
+                    row["engineer_display"], row["state"], row["issue"], row["alternatives"], row["note"],
+                ),
+                tags=row["tags"],
+            )
+
+        self.update_tree_headings()
+
+        total = len(results)
+        if total == 0:
+            self.status_label.config(text="Add a blueprint above to start planning your pins.")
+        else:
+            msg = f"{pinned_count} pinned, {planned_ok_count} planned OK, of {total} on your list."
+            extras = []
+            if conflict_count:
+                extras.append(f"{conflict_count} conflict{'s' if conflict_count != 1 else ''}")
+            if dup_count:
+                extras.append(f"{dup_count} duplicate{'s' if dup_count != 1 else ''}")
+            if extras:
+                msg += "  (" + ", ".join(extras) + " highlighted below.)"
+            self.status_label.config(text=msg)
+
+        self.refresh_module_panel()
+        self.refresh_engineer_panel()
+        self.style_module_dropdown()
+
+        # Occupancy may have just changed - re-sync the Add form's grade and
+        # engineer dropdowns for whichever module is currently selected.
+        if self.module_var.get():
+            self.on_module_selected()
+
+    def sort_ref_tree(self, column):
+        if self.ref_sort_state["column"] == column:
+            self.ref_sort_state["reverse"] = not self.ref_sort_state["reverse"]
+        else:
+            self.ref_sort_state = {"column": column, "reverse": False}
+        self.refresh_module_panel()
+
+    def update_ref_headings(self):
+        arrow = " ▼" if self.ref_sort_state["reverse"] else " ▲"
+        for col, label in self.ref_headings.items():
+            text = label + (arrow if col == self.ref_sort_state["column"] else "")
+            self.ref_tree.heading(col, text=text, command=lambda c=col: self.sort_ref_tree(c))
+
+    def refresh_module_panel(self):
+        for row in self.ref_tree.get_children():
+            self.ref_tree.delete(row)
+
+        availability = matching.module_availability(self.wishlist, self.index)
+        rows = []
+        for module in self.modules:
+            category = self.module_categories.get(module, matching.OTHER_CATEGORY)
+            rows.append({
+                "module": module,
+                "category": category,
+                "category_rank": self.category_rank.get(category, len(self.category_order)),
+                **availability[module],
+            })
+
+        # Stable pre-sort alphabetically so ties within any chosen column
+        # (especially "category", where many modules share a rank) come
+        # out in a sensible, consistent order.
+        rows.sort(key=lambda r: r["module"].lower())
+
+        sort_keys = {
+            "category": lambda r: r["category_rank"],
+            "module": lambda r: r["module"].lower(),
+            "max_grade": lambda r: r["max_grade"],
+            "avail_grade": lambda r: r["available_grade"],
+            "free": lambda r: r["free_engineers"],
+        }
+        column = self.ref_sort_state["column"]
+        rows.sort(key=sort_keys.get(column, sort_keys["category"]), reverse=self.ref_sort_state["reverse"])
+
+        for row in rows:
+            max_g, avail_g = row["max_grade"], row["available_grade"]
+            free_n, total_n = row["free_engineers"], row["total_engineers"]
+
+            if avail_g == 0:
+                tag, avail_display = "unavailable", "None"
+            elif avail_g < max_g:
+                tag, avail_display = "reduced", f"G{avail_g}"
+            else:
+                tag, avail_display = "full", f"G{avail_g}"
+
+            self.ref_tree.insert(
+                "", "end",
+                values=(row["category"], row["module"], f"G{max_g}", avail_display, f"{free_n}/{total_n}"),
+                tags=(tag,),
+            )
+
+        self.update_ref_headings()
+
+    def sort_eng_tree(self, column):
+        if self.eng_sort_state["column"] == column:
+            self.eng_sort_state["reverse"] = not self.eng_sort_state["reverse"]
+        else:
+            self.eng_sort_state = {"column": column, "reverse": False}
+        self.refresh_engineer_panel()
+
+    def update_eng_headings(self):
+        arrow = " ▼" if self.eng_sort_state["reverse"] else " ▲"
+        for col, label in self.eng_headings.items():
+            text = label + (arrow if col == self.eng_sort_state["column"] else "")
+            self.eng_tree.heading(col, text=text, command=lambda c=col: self.sort_eng_tree(c))
+
+    def refresh_engineer_panel(self):
+        for row in self.eng_tree.get_children():
+            self.eng_tree.delete(row)
+
+        _, engineer_owner = matching.compute_ownership(self.wishlist, self.index)
+
+        rows = []
+        for eng in self.engineers:
+            name = eng["name"]
+            owner_idx = engineer_owner.get(name)
+            if owner_idx is None:
+                used, used_for = False, ""
+            else:
+                holder = self.wishlist[owner_idx]
+                used = True
+                used_for = f"{holder['module']} ({matching.item_recipe(holder)}) G{holder['grade']}"
+                if holder.get("done"):
+                    used_for += " [Pinned]"
+            exclusive_modules = self.sole_g5.get(name, [])
+            rows.append({
+                "display": self.fmt_eng(name),
+                "sort_name": name.lower(),
+                "used": used,
+                "used_for": used_for,
+                "is_exclusive": bool(exclusive_modules),
+                "exclusive_display": ", ".join(exclusive_modules) if exclusive_modules else "-",
+            })
+
+        # Stable pre-sort alphabetically so ties within any chosen column
+        # come out in a sensible, consistent order.
+        rows.sort(key=lambda r: r["sort_name"])
+
+        sort_keys = {
+            "engineer": lambda r: r["sort_name"],
+            "status": lambda r: r["used"],
+            "exclusive": lambda r: 0 if r["is_exclusive"] else 1,
+            "used_for": lambda r: r["used_for"].lower(),
+        }
+        column = self.eng_sort_state["column"]
+        rows.sort(key=sort_keys.get(column, sort_keys["engineer"]), reverse=self.eng_sort_state["reverse"])
+
+        for row in rows:
+            status = "Used" if row["used"] else "Free"
+            tags = ["used" if row["used"] else "free"]
+            if row["is_exclusive"]:
+                tags.append("critical")
+            self.eng_tree.insert(
+                "", "end",
+                values=(row["display"], status, row["exclusive_display"], row["used_for"] or "-"),
+                tags=tuple(tags),
+            )
+
+        self.update_eng_headings()
+
+
+if __name__ == "__main__":
+    PlannerApp().mainloop()

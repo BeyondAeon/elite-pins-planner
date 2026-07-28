@@ -1,0 +1,463 @@
+{
+  "source": "INARA (https://inara.cz/elite/engineers/) - retrieved 2026-07-29",
+  "note": "Ship-module engineers only. 'colonia' = true for the 4 engineers based in the Colonia region. 'module' entries represent the module type an engineer can work on, at the highest grade they can reach for it (matches how blueprints are pinned in-game: one pin per engineer, then upgraded remotely up to that engineer's max grade).",
+  "engineers": [
+    {
+      "name": "Elvira Martuuk",
+      "system": "Khun",
+      "base": "Long Sight Base",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Public knowledge",
+      "meet_requirement": "Travel at least 300 LY from career start",
+      "unlock_requirement": "Provide 3 Soontill Relics",
+      "blueprints": [
+        {"module": "Frame Shift Drive", "max_grade": 5},
+        {"module": "Shield Generator", "max_grade": 3},
+        {"module": "Thrusters", "max_grade": 2},
+        {"module": "Shield Cell Bank", "max_grade": 1}
+      ]
+    },
+    {
+      "name": "Felicity Farseer",
+      "system": "Deciat",
+      "base": "Farseer Inc",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Public knowledge",
+      "meet_requirement": "Exploration rank Scout or higher",
+      "unlock_requirement": "Provide 1 Meta Alloys",
+      "blueprints": [
+        {"module": "Frame Shift Drive", "max_grade": 5},
+        {"module": "Detailed Surface Scanner", "max_grade": 3},
+        {"module": "Sensors", "max_grade": 3},
+        {"module": "Thrusters", "max_grade": 3},
+        {"module": "Frame Shift Drive Interdictor", "max_grade": 1},
+        {"module": "Power Plant", "max_grade": 1},
+        {"module": "Shield Booster", "max_grade": 1}
+      ]
+    },
+    {
+      "name": "The Dweller",
+      "system": "Wyrd",
+      "base": "Black Hide",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Common knowledge",
+      "meet_requirement": "Deal with at least 5 black markets",
+      "unlock_requirement": "Pay 500,000 credits",
+      "blueprints": [
+        {"module": "Power Distributor", "max_grade": 5},
+        {"module": "Pulse Laser", "max_grade": 4},
+        {"module": "Beam Laser", "max_grade": 3},
+        {"module": "Burst Laser", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "Tod \"The Blaster\" McQuinn",
+      "system": "Wolf 397",
+      "base": "Trophy Camp",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Common knowledge",
+      "meet_requirement": "Earn more than 15 bounty vouchers",
+      "unlock_requirement": "Provide 100,000 credits worth of bounty vouchers",
+      "blueprints": [
+        {"module": "Multi-Cannon", "max_grade": 5},
+        {"module": "Rail Gun", "max_grade": 5},
+        {"module": "Fragment Cannon", "max_grade": 3},
+        {"module": "Cannon", "max_grade": 2}
+      ]
+    },
+    {
+      "name": "Liz Ryder",
+      "system": "Eurybia",
+      "base": "Demolition Unlimited",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Public knowledge",
+      "meet_requirement": "Cordial or Friendly with Eurybia Blue Mafia",
+      "unlock_requirement": "Provide 200 Landmines",
+      "blueprints": [
+        {"module": "Missile Rack", "max_grade": 5},
+        {"module": "Seeker Missile Rack", "max_grade": 5},
+        {"module": "Torpedo Pylon", "max_grade": 5},
+        {"module": "Abrasion Blaster", "max_grade": 3},
+        {"module": "Enzyme Missile Rack", "max_grade": 3},
+        {"module": "Mine Launcher", "max_grade": 3},
+        {"module": "Mining Laser", "max_grade": 3},
+        {"module": "Armour", "max_grade": 1},
+        {"module": "Hull Reinforcement Package", "max_grade": 1}
+      ]
+    },
+    {
+      "name": "Zacariah Nemo",
+      "system": "Yoru",
+      "base": "Nemo Cyber Party Base",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Elvira Martuuk (grade 3-4)",
+      "meet_requirement": "Gain invitation from Party of Yoru",
+      "unlock_requirement": "Provide 25 Xihe Companions",
+      "blueprints": [
+        {"module": "Fragment Cannon", "max_grade": 5},
+        {"module": "Multi-Cannon", "max_grade": 3},
+        {"module": "Plasma Accelerator", "max_grade": 2}
+      ]
+    },
+    {
+      "name": "Marco Qwent",
+      "system": "Sirius",
+      "base": "Qwent Research Base",
+      "permit_required": true,
+      "colonia": false,
+      "discovered_from": "Elvira Martuuk (grade 3-4)",
+      "meet_requirement": "Gain invitation from Sirius Corporation",
+      "unlock_requirement": "Provide 25 Modular Terminals",
+      "blueprints": [
+        {"module": "Power Plant", "max_grade": 4},
+        {"module": "Power Distributor", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "Mel Brandon",
+      "system": "Luchtaine",
+      "base": "The Brig",
+      "permit_required": false,
+      "colonia": true,
+      "discovered_from": "Elvira Martuuk (grade 3-4)",
+      "meet_requirement": "Gain invitation from Colonia Council",
+      "unlock_requirement": "Provide 100,000 credits worth of bounty vouchers",
+      "blueprints": [
+        {"module": "Beam Laser", "max_grade": 5},
+        {"module": "Burst Laser", "max_grade": 5},
+        {"module": "Frame Shift Drive", "max_grade": 5},
+        {"module": "Frame Shift Drive Interdictor", "max_grade": 5},
+        {"module": "Pulse Laser", "max_grade": 5},
+        {"module": "Shield Booster", "max_grade": 5},
+        {"module": "Shield Generator", "max_grade": 5},
+        {"module": "Thrusters", "max_grade": 5},
+        {"module": "Shield Cell Bank", "max_grade": 4}
+      ]
+    },
+    {
+      "name": "Lei Cheung",
+      "system": "Laksak",
+      "base": "Trader's Rest",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "The Dweller (grade 3-4)",
+      "meet_requirement": "Traded in over 50 markets",
+      "unlock_requirement": "Provide 200 Gold",
+      "blueprints": [
+        {"module": "Detailed Surface Scanner", "max_grade": 5},
+        {"module": "Sensors", "max_grade": 5},
+        {"module": "Shield Generator", "max_grade": 5},
+        {"module": "Shield Booster", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "Hera Tani",
+      "system": "Kuwemaki",
+      "base": "The Jet's Hole",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Liz Ryder (grade 3-4)",
+      "meet_requirement": "Rank Outsider or higher with the Empire",
+      "unlock_requirement": "Provide 50 Kamitra Cigars",
+      "blueprints": [
+        {"module": "Detailed Surface Scanner", "max_grade": 5},
+        {"module": "Power Plant", "max_grade": 5},
+        {"module": "Power Distributor", "max_grade": 3},
+        {"module": "Sensors", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "Marsha Hicks",
+      "system": "Tir",
+      "base": "The Watchtower",
+      "permit_required": false,
+      "colonia": true,
+      "discovered_from": "The Dweller (grade 3-4)",
+      "meet_requirement": "Exploration rank Surveyor or higher",
+      "unlock_requirement": "Provide 10t of mined Osmium",
+      "blueprints": [
+        {"module": "Cannon", "max_grade": 5},
+        {"module": "Collector Limpet Controller", "max_grade": 5},
+        {"module": "Fragment Cannon", "max_grade": 5},
+        {"module": "Fuel Scoop", "max_grade": 5},
+        {"module": "Fuel Transfer Limpet Controller", "max_grade": 5},
+        {"module": "Hatch Breaker Limpet Controller", "max_grade": 5},
+        {"module": "Multi-Cannon", "max_grade": 5},
+        {"module": "Prospector Limpet Controller", "max_grade": 5},
+        {"module": "Refinery", "max_grade": 5}
+      ]
+    },
+    {
+      "name": "Etienne Dorn",
+      "system": "Los",
+      "base": "Kraken's Retreat",
+      "permit_required": false,
+      "colonia": true,
+      "discovered_from": "Liz Ryder (grade 3-4)",
+      "meet_requirement": "Trade rank Dealer or higher",
+      "unlock_requirement": "Provide 25 Occupied Escape Pods",
+      "blueprints": [
+        {"module": "Detailed Surface Scanner", "max_grade": 5},
+        {"module": "Frame Shift Wake Scanner", "max_grade": 5},
+        {"module": "Kill Warrant Scanner", "max_grade": 5},
+        {"module": "Life Support", "max_grade": 5},
+        {"module": "Manifest Scanner", "max_grade": 5},
+        {"module": "Plasma Accelerator", "max_grade": 5},
+        {"module": "Power Distributor", "max_grade": 5},
+        {"module": "Power Plant", "max_grade": 5},
+        {"module": "Rail Gun", "max_grade": 5},
+        {"module": "Sensors", "max_grade": 5}
+      ]
+    },
+    {
+      "name": "Juri Ishmaak",
+      "system": "Giryak",
+      "base": "Pater's Memorial",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Felicity Farseer (grade 3-4)",
+      "meet_requirement": "Claim more than 50 federal combat bonds",
+      "unlock_requirement": "Provide 100,000 or 1,000,000 credits worth of federal combat bonds",
+      "blueprints": [
+        {"module": "Abrasion Blaster", "max_grade": 5},
+        {"module": "Detailed Surface Scanner", "max_grade": 5},
+        {"module": "Enzyme Missile Rack", "max_grade": 5},
+        {"module": "Mine Launcher", "max_grade": 5},
+        {"module": "Mining Laser", "max_grade": 5},
+        {"module": "Sensors", "max_grade": 5},
+        {"module": "Frame Shift Wake Scanner", "max_grade": 3},
+        {"module": "Kill Warrant Scanner", "max_grade": 3},
+        {"module": "Manifest Scanner", "max_grade": 3},
+        {"module": "Missile Rack", "max_grade": 3},
+        {"module": "Seeker Missile Rack", "max_grade": 3},
+        {"module": "Torpedo Pylon", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "Colonel Bris Dekker",
+      "system": "Sol",
+      "base": "Dekker's Yard",
+      "permit_required": true,
+      "colonia": false,
+      "discovered_from": "Juri Ishmaak (grade 3-4)",
+      "meet_requirement": "Friendly with the Federation",
+      "unlock_requirement": "Provide 1,000,000 or 10,000,000 credits worth of federal combat bonds",
+      "blueprints": [
+        {"module": "Frame Shift Drive Interdictor", "max_grade": 4},
+        {"module": "Frame Shift Drive", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "The Sarge",
+      "system": "Beta-3 Tucani",
+      "base": "The Beach",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Juri Ishmaak (grade 3-4)",
+      "meet_requirement": "Rank Midshipman or higher with the Federal Navy",
+      "unlock_requirement": "Provide 50 Aberrant Shield Pattern Analysis",
+      "blueprints": [
+        {"module": "Cannon", "max_grade": 5},
+        {"module": "Collector Limpet Controller", "max_grade": 5},
+        {"module": "Fuel Transfer Limpet Controller", "max_grade": 5},
+        {"module": "Hatch Breaker Limpet Controller", "max_grade": 5},
+        {"module": "Prospector Limpet Controller", "max_grade": 5},
+        {"module": "Rail Gun", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "Selene Jean",
+      "system": "Kuk",
+      "base": "Prospector's Rest",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Tod \"The Blaster\" McQuinn (grade 3-4)",
+      "meet_requirement": "Mine at least 500t of ore",
+      "unlock_requirement": "Provide 10 Painite",
+      "blueprints": [
+        {"module": "Armour", "max_grade": 5},
+        {"module": "Hull Reinforcement Package", "max_grade": 5},
+        {"module": "Module Reinforcement Package", "max_grade": 5}
+      ]
+    },
+    {
+      "name": "Petra Olmanova",
+      "system": "Asura",
+      "base": "Sanctuary",
+      "permit_required": false,
+      "colonia": true,
+      "discovered_from": "Tod \"The Blaster\" McQuinn (grade 3-4)",
+      "meet_requirement": "Combat rank Expert or higher",
+      "unlock_requirement": "Provide 200 Progenitor Cells",
+      "blueprints": [
+        {"module": "Armour", "max_grade": 5},
+        {"module": "Auto Field-Maintenance Unit", "max_grade": 5},
+        {"module": "Chaff Launcher", "max_grade": 5},
+        {"module": "Electronic Countermeasure", "max_grade": 5},
+        {"module": "Heat Sink Launcher", "max_grade": 5},
+        {"module": "Hull Reinforcement Package", "max_grade": 5},
+        {"module": "Mine Launcher", "max_grade": 5},
+        {"module": "Missile Rack", "max_grade": 5},
+        {"module": "Module Reinforcement Package", "max_grade": 5},
+        {"module": "Point Defence", "max_grade": 5},
+        {"module": "Seeker Missile Rack", "max_grade": 5},
+        {"module": "Torpedo Pylon", "max_grade": 5}
+      ]
+    },
+    {
+      "name": "Didi Vatermann",
+      "system": "Leesti",
+      "base": "Vatermann LLC",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Selene Jean (grade 3-4)",
+      "meet_requirement": "Trade rank Merchant or higher",
+      "unlock_requirement": "Provide 50 Lavian Brandy",
+      "blueprints": [
+        {"module": "Shield Booster", "max_grade": 5},
+        {"module": "Shield Generator", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "Bill Turner",
+      "system": "Alioth",
+      "base": "Turner Metallics Inc",
+      "permit_required": true,
+      "colonia": false,
+      "discovered_from": "Selene Jean (grade 3-4)",
+      "meet_requirement": "Allied reputation with the Alioth Independents (Alliance permit)",
+      "unlock_requirement": "Provide 50 Bromellite",
+      "blueprints": [
+        {"module": "Cargo Rack", "max_grade": 5},
+        {"module": "Detailed Surface Scanner", "max_grade": 5},
+        {"module": "Plasma Accelerator", "max_grade": 5},
+        {"module": "Sensors", "max_grade": 5},
+        {"module": "Auto Field-Maintenance Unit", "max_grade": 3},
+        {"module": "Frame Shift Wake Scanner", "max_grade": 3},
+        {"module": "Fuel Scoop", "max_grade": 3},
+        {"module": "Kill Warrant Scanner", "max_grade": 3},
+        {"module": "Life Support", "max_grade": 3},
+        {"module": "Manifest Scanner", "max_grade": 3},
+        {"module": "Refinery", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "Ram Tah",
+      "system": "Meene",
+      "base": "Phoenix Base",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Lei Cheung (grade 3-4)",
+      "meet_requirement": "Exploration rank Surveyor or higher",
+      "unlock_requirement": "Provide 50 Classified Scan Databanks",
+      "blueprints": [
+        {"module": "Cargo Rack", "max_grade": 5},
+        {"module": "Chaff Launcher", "max_grade": 5},
+        {"module": "Collector Limpet Controller", "max_grade": 5},
+        {"module": "Electronic Countermeasure", "max_grade": 5},
+        {"module": "Fuel Transfer Limpet Controller", "max_grade": 5},
+        {"module": "Heat Sink Launcher", "max_grade": 5},
+        {"module": "Point Defence", "max_grade": 5},
+        {"module": "Prospector Limpet Controller", "max_grade": 5},
+        {"module": "Hatch Breaker Limpet Controller", "max_grade": 3},
+        {"module": "Guardian Gauss Cannon", "max_grade": 1},
+        {"module": "Guardian Plasma Charger", "max_grade": 1},
+        {"module": "Guardian Shard Cannon", "max_grade": 1}
+      ]
+    },
+    {
+      "name": "Broo Tarquin",
+      "system": "Muang",
+      "base": "Broo's Legacy",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Hera Tani (grade 3-4)",
+      "meet_requirement": "Combat rank Competent or higher",
+      "unlock_requirement": "Provide 50 Fujin Tea",
+      "blueprints": [
+        {"module": "Beam Laser", "max_grade": 5},
+        {"module": "Burst Laser", "max_grade": 5},
+        {"module": "Pulse Laser", "max_grade": 5}
+      ]
+    },
+    {
+      "name": "Tiana Fortune",
+      "system": "Achenar",
+      "base": "Fortune's Loss",
+      "permit_required": true,
+      "colonia": false,
+      "discovered_from": "Hera Tani (grade 3-4)",
+      "meet_requirement": "Friendly with the Empire",
+      "unlock_requirement": "Provide 50 Decoded Emission Data",
+      "blueprints": [
+        {"module": "Cargo Rack", "max_grade": 5},
+        {"module": "Collector Limpet Controller", "max_grade": 5},
+        {"module": "Frame Shift Wake Scanner", "max_grade": 5},
+        {"module": "Fuel Transfer Limpet Controller", "max_grade": 5},
+        {"module": "Hatch Breaker Limpet Controller", "max_grade": 5},
+        {"module": "Kill Warrant Scanner", "max_grade": 5},
+        {"module": "Manifest Scanner", "max_grade": 5},
+        {"module": "Prospector Limpet Controller", "max_grade": 5},
+        {"module": "Sensors", "max_grade": 5},
+        {"module": "Detailed Surface Scanner", "max_grade": 3},
+        {"module": "Frame Shift Drive Interdictor", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "Professor Palin",
+      "system": "Arque",
+      "base": "Abel Laboratory",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Marco Qwent (grade 3-4)",
+      "meet_requirement": "Travel at least 5,000 LY from career start",
+      "unlock_requirement": "Provide 25 Sensor Fragments",
+      "blueprints": [
+        {"module": "Thrusters", "max_grade": 5},
+        {"module": "Frame Shift Drive", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "Lori Jameson",
+      "system": "Shinrarta Dezhra",
+      "base": "Jameson Base",
+      "permit_required": true,
+      "colonia": false,
+      "discovered_from": "Marco Qwent (grade 3-4)",
+      "meet_requirement": "Combat rank Dangerous or higher",
+      "unlock_requirement": "Provide 25 Kongga Ale",
+      "blueprints": [
+        {"module": "Detailed Surface Scanner", "max_grade": 5},
+        {"module": "Sensors", "max_grade": 5},
+        {"module": "Auto Field-Maintenance Unit", "max_grade": 4},
+        {"module": "Fuel Scoop", "max_grade": 4},
+        {"module": "Life Support", "max_grade": 4},
+        {"module": "Refinery", "max_grade": 4},
+        {"module": "Frame Shift Wake Scanner", "max_grade": 3},
+        {"module": "Kill Warrant Scanner", "max_grade": 3},
+        {"module": "Manifest Scanner", "max_grade": 3},
+        {"module": "Shield Cell Bank", "max_grade": 3}
+      ]
+    },
+    {
+      "name": "Chloe Sedesi",
+      "system": "Shenve",
+      "base": "Cinder Dock",
+      "permit_required": false,
+      "colonia": false,
+      "discovered_from": "Marco Qwent (grade 3-4)",
+      "meet_requirement": "Travel at least 5,000 LY from career start",
+      "unlock_requirement": "Provide 25 Sensor Fragments",
+      "blueprints": [
+        {"module": "Thrusters", "max_grade": 5},
+        {"module": "Frame Shift Drive", "max_grade": 3}
+      ]
+    }
+  ]
+}
