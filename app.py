@@ -168,14 +168,12 @@ class PlannerApp(tk.Tk):
     def style_recipe_dropdown(self):
         """
         Same best-effort trick as style_module_dropdown, but for the Effect
-        dropdown - flags blueprints tied to the Merc Coin currency (added in
-        the 2026-07-01 Operations update, see data/merc_blueprints.json):
-        pink text if the effect also works on a normally-acquired module
-        ("compatible"), inverted (white-on-pink) if it's only obtainable on
-        a Merc-Coin-purchased module ("merc_only") - matching INARA's own
-        pink-for-Merc-Coin convention. Everything else stays plain black -
-        which is all of it, until merc_blueprints.json gets filled in with
-        confirmed in-game specifics.
+        dropdown - flags blueprints that are only obtainable on a Merc-Coin-
+        purchased module ("merc_only", see data/merc_blueprints.json) with
+        pink text, matching INARA's own pink-for-Merc-Coin convention.
+        Everything else (including "compatible" tags, which also work on a
+        normally-acquired module) stays plain black - only the merc_only
+        ones are worth calling out visually.
         """
         try:
             popdown = self.recipe_combo.tk.call("ttk::combobox::PopdownWindow", self.recipe_combo)
@@ -183,13 +181,8 @@ class PlannerApp(tk.Tk):
             module = self.module_var.get()
             for idx, effect in enumerate(self.recipe_combo["values"]):
                 status = matching.merc_status_for(self.merc_index, module, effect)
-                if status == matching.MERC_ONLY:
-                    fg, bg = "white", "#a61e4d"
-                elif status == matching.MERC_COMPATIBLE:
-                    fg, bg = "#a61e4d", "white"
-                else:
-                    fg, bg = "black", "white"
-                self.recipe_combo.tk.call(listbox, "itemconfigure", idx, "-foreground", fg, "-background", bg)
+                fg = "#a61e4d" if status == matching.MERC_ONLY else "black"
+                self.recipe_combo.tk.call(listbox, "itemconfigure", idx, "-foreground", fg, "-background", "white")
         except tk.TclError:
             pass
 
@@ -275,8 +268,8 @@ class PlannerApp(tk.Tk):
 
         ttk.Label(
             top,
-            text="Effect dropdown: pink text = also craftable on a normal module (Merc Coin-compatible); "
-                 "white-on-pink = Merc Coin-purchased modules only. (Matches INARA's own pink-for-Merc-Coin marking.)",
+            text="Effect dropdown: pink text = Merc Coin-purchased modules only "
+                 "(matches INARA's own pink-for-Merc-Coin marking).",
             foreground="#a61e4d", wraplength=520, justify="left",
         ).grid(row=3, column=0, columnspan=6, sticky="w", pady=(2, 0))
 
