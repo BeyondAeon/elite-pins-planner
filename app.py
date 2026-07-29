@@ -183,9 +183,9 @@ class PlannerApp(tk.Tk):
             for idx, effect in enumerate(self.recipe_combo["values"]):
                 status = matching.merc_status_for(self.merc_index, module, effect)
                 if status == matching.MERC_ONLY:
-                    fg, bg = "white", "#d6336c"
+                    fg, bg = "white", "#a61e4d"
                 elif status == matching.MERC_COMPATIBLE:
-                    fg, bg = "#d6336c", "white"
+                    fg, bg = "#a61e4d", "white"
                 else:
                     fg, bg = "black", "white"
                 self.recipe_combo.tk.call(listbox, "itemconfigure", idx, "-foreground", fg, "-background", bg)
@@ -276,7 +276,7 @@ class PlannerApp(tk.Tk):
             top,
             text="Effect dropdown: pink text = also craftable on a normal module (Merc Coin-compatible); "
                  "white-on-pink = Merc Coin-purchased modules only. (Matches INARA's own pink-for-Merc-Coin marking.)",
-            foreground="#d6336c", wraplength=520, justify="left",
+            foreground="#a61e4d", wraplength=520, justify="left",
         ).grid(row=3, column=0, columnspan=6, sticky="w", pady=(2, 0))
 
         bottom_buttons = ttk.Frame(left, padding=(10, 6, 10, 6))
