@@ -102,6 +102,13 @@ def merc_status_for(merc_index, module, recipe):
     return merc_index.get(module, {}).get(recipe)
 
 
+def module_has_merc_only(merc_index, module):
+    """True if ANY of the module's tagged effects are Merc Coin only - used
+    to flag the module itself (not just the specific effect) in the
+    Blueprint dropdown."""
+    return any(status == MERC_ONLY for status in merc_index.get(module, {}).values())
+
+
 def load_module_categories(path=DEFAULT_CATEGORIES_PATH):
     """
     Returns (category_order, module -> category), where category_order is

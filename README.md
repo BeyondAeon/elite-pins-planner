@@ -227,10 +227,12 @@ module, some exclusive to the Merc-Coin-purchased one.
 (Merc-Coin-purchased modules only). It ships empty/sparse on purpose - this
 content is brand new and not yet fully catalogued anywhere, so it's meant
 to be filled in as you confirm specifics in-game rather than guessed at.
-Only "merc_only" shows up colour-coded in the **Effect** dropdown - pink
-text, matching INARA's own pink-for-Merc-Coin convention. "compatible" is
-tracked in the data but isn't visually called out, since it also works on
-a normal module and isn't the thing you need to watch out for.
+Only "merc_only" shows up colour-coded - pink text, matching INARA's own
+pink-for-Merc-Coin convention - in both the **Blueprint** dropdown (the
+module itself, e.g. Cargo Rack) and the **Effect** dropdown (the specific
+blueprint, e.g. Extended). "compatible" is tracked in the data but isn't
+visually called out, since it also works on a normal module and isn't the
+thing you need to watch out for.
 
 ## Files
 

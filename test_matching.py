@@ -265,6 +265,17 @@ def test_merc_status_for_tags_and_untagged():
     print("PASS: merc_status_for_tags_and_untagged")
 
 
+def test_module_has_merc_only():
+    merc_index = {
+        "Cargo Rack": {"Extended": "merc_only"},
+        "Thrusters": {"Dirty": "compatible"},
+    }
+    assert matching.module_has_merc_only(merc_index, "Cargo Rack") is True
+    assert matching.module_has_merc_only(merc_index, "Thrusters") is False
+    assert matching.module_has_merc_only(merc_index, "Unknown Module") is False
+    print("PASS: module_has_merc_only")
+
+
 def test_load_merc_status_missing_file_returns_empty():
     # Sparse-by-design: a missing or malformed file just means "nothing
     # tagged yet", not a crash - the game update this tracks is brand new
@@ -299,6 +310,7 @@ if __name__ == "__main__":
     test_colonia_flag_on_real_data()
     test_real_data_loads_and_engineer_options_are_valid()
     test_merc_status_for_tags_and_untagged()
+    test_module_has_merc_only()
     test_load_merc_status_missing_file_returns_empty()
     test_real_merc_blueprints_file_loads()
     print("\nAll tests passed.")

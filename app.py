@@ -139,10 +139,14 @@ class PlannerApp(tk.Tk):
         Best-effort: colours individual entries in the Blueprint dropdown's
         popup list to match the module reference panel - black if fully
         available, orange if reduced (some but not all engineers used up),
-        grey if no engineer offering it is free right now. ttk.Combobox has
-        no public per-item styling API, so this reaches into the private Tk
-        listbox behind the popdown; if that ever breaks on some platform or
-        Tk version, we just silently skip the colouring rather than crash.
+        grey if no engineer offering it is free right now, or pink if the
+        module has any Merc Coin-only blueprint (see data/merc_blueprints.json)
+        - pink takes priority over the availability colours, since "you need
+        a Merc Coin purchase for this" is worth flagging regardless of
+        engineer occupancy. ttk.Combobox has no public per-item styling API,
+        so this reaches into the private Tk listbox behind the popdown; if
+        that ever breaks on some platform or Tk version, we just silently
+        skip the colouring rather than crash.
         """
         try:
             popdown = self.module_combo.tk.call("ttk::combobox::PopdownWindow", self.module_combo)
@@ -151,6 +155,8 @@ class PlannerApp(tk.Tk):
             for idx, value in enumerate(self.module_combo_values):
                 if value in self.module_dividers:
                     color = "#444444"
+                elif matching.module_has_merc_only(self.merc_index, value):
+                    color = "#a61e4d"
                 else:
                     info = availability.get(value)
                     if not info:
