@@ -252,6 +252,33 @@ def test_real_data_loads_and_engineer_options_are_valid():
     print("PASS: real_data_loads_and_engineer_options_are_valid")
 
 
+def test_merc_status_for_tags_and_untagged():
+    merc_index = {
+        "Module Reinforcement Package": {"Blast Resistant": "merc_only", "Lightweight": "compatible"},
+    }
+    assert matching.merc_status_for(merc_index, "Module Reinforcement Package", "Blast Resistant") == matching.MERC_ONLY
+    assert matching.merc_status_for(merc_index, "Module Reinforcement Package", "Lightweight") == matching.MERC_COMPATIBLE
+    # Anything not explicitly tagged (unknown module, or a known module's
+    # untagged effect) is ordinary/non-Merc - i.e. None, not an error.
+    assert matching.merc_status_for(merc_index, "Module Reinforcement Package", "Standard") is None
+    assert matching.merc_status_for(merc_index, "Thrusters", "Dirty") is None
+    print("PASS: merc_status_for_tags_and_untagged")
+
+
+def test_load_merc_status_missing_file_returns_empty():
+    # Sparse-by-design: a missing or malformed file just means "nothing
+    # tagged yet", not a crash - the game update this tracks is brand new
+    # and the data file is expected to start empty and fill in over time.
+    assert matching.load_merc_status("/no/such/path.json") == {}
+    print("PASS: load_merc_status_missing_file_returns_empty")
+
+
+def test_real_merc_blueprints_file_loads():
+    merc_index = matching.load_merc_status()
+    assert isinstance(merc_index, dict)
+    print("PASS: real_merc_blueprints_file_loads ->", merc_index)
+
+
 if __name__ == "__main__":
     test_eligible_engineers_filters_by_grade()
     test_no_conflict_when_engineers_differ()
@@ -271,4 +298,7 @@ if __name__ == "__main__":
     test_get_data_dir_linux_style()
     test_colonia_flag_on_real_data()
     test_real_data_loads_and_engineer_options_are_valid()
+    test_merc_status_for_tags_and_untagged()
+    test_load_merc_status_missing_file_returns_empty()
+    test_real_merc_blueprints_file_loads()
     print("\nAll tests passed.")

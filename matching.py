@@ -25,6 +25,10 @@ import os
 DEFAULT_DATA_PATH = os.path.join(os.path.dirname(__file__), "data", "engineers.json")
 DEFAULT_BLUEPRINTS_PATH = os.path.join(os.path.dirname(__file__), "data", "blueprints.json")
 DEFAULT_CATEGORIES_PATH = os.path.join(os.path.dirname(__file__), "data", "module_categories.json")
+DEFAULT_MERC_PATH = os.path.join(os.path.dirname(__file__), "data", "merc_blueprints.json")
+
+MERC_COMPATIBLE = "compatible"
+MERC_ONLY = "merc_only"
 
 STANDARD_RECIPE = "Standard"
 OTHER_CATEGORY = "Other"
@@ -75,6 +79,27 @@ def load_blueprint_recipes(path=DEFAULT_BLUEPRINTS_PATH):
 
 def recipes_for_module(recipes_index, module):
     return recipes_index.get(module, [STANDARD_RECIPE])
+
+
+def load_merc_status(path=DEFAULT_MERC_PATH):
+    """
+    module -> {effect: "compatible" | "merc_only"} for blueprints tied to
+    the Merc Coin currency (added in the 2026-07-01 Operations update).
+    Missing file or missing "modules" key just means "nothing tagged yet" -
+    this is expected to start out sparse/empty and get filled in over time,
+    not something to treat as an error.
+    """
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data.get("modules", {})
+
+
+def merc_status_for(merc_index, module, recipe):
+    """"compatible", "merc_only", or None (ordinary, non-Merc blueprint)."""
+    return merc_index.get(module, {}).get(recipe)
 
 
 def load_module_categories(path=DEFAULT_CATEGORIES_PATH):

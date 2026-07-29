@@ -1,0 +1,5 @@
+{
+  "source": "Player-reported, added after the 2026-07-01 Elite Dangerous: Operations update. Sparse by design - fill in as you confirm things in-game, since community databases (INARA etc.) haven't fully catalogued Merc Coin engineering yet.",
+  "note": "Per (module, effect) tag for blueprints tied to the new Merc Coin currency: 'compatible' means the effect can be crafted on both a normally-acquired module AND a Merc-Coin-purchased one; 'merc_only' means the effect is only obtainable on a Merc-Coin-purchased module (the module itself was a one-time Merc Coin purchase, separate from engineer pinning - only the follow-on engineering is tracked here). Any (module, effect) not listed here is treated as ordinary/non-Merc.",
+  "modules": {}
+}

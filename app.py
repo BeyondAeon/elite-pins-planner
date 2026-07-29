@@ -49,6 +49,7 @@ HERE = _app_base_dir()
 DATA_PATH = os.path.join(HERE, "data", "engineers.json")
 BLUEPRINTS_PATH = os.path.join(HERE, "data", "blueprints.json")
 CATEGORIES_PATH = os.path.join(HERE, "data", "module_categories.json")
+MERC_PATH = os.path.join(HERE, "data", "merc_blueprints.json")
 
 # Where the plan actually lives: ~/.elitepins/wishlist.json on Linux/Mac,
 # %LOCALAPPDATA%\elitepins\wishlist.json on Windows - kept separate from
@@ -75,6 +76,7 @@ class PlannerApp(tk.Tk):
         self.index = matching.build_module_index(self.engineers)
         self.modules = matching.all_modules(self.index)
         self.recipes_index = matching.load_blueprint_recipes(BLUEPRINTS_PATH)
+        self.merc_index = matching.load_merc_status(MERC_PATH)
         self.wishlist = matching.load_wishlist(WISHLIST_PATH)
         self.colonia_names = {e["name"] for e in self.engineers if e.get("colonia")}
         self.sole_g5 = matching.sole_g5_sources(self.index)
@@ -162,6 +164,33 @@ class PlannerApp(tk.Tk):
         except tk.TclError:
             pass
 
+    def style_recipe_dropdown(self):
+        """
+        Same best-effort trick as style_module_dropdown, but for the Effect
+        dropdown - flags blueprints tied to the Merc Coin currency (added in
+        the 2026-07-01 Operations update, see data/merc_blueprints.json):
+        blue text if the effect also works on a normally-acquired module
+        ("compatible"), inverted (white-on-blue) if it's only obtainable on
+        a Merc-Coin-purchased module ("merc_only"). Everything else stays
+        plain black - which is all of it, until merc_blueprints.json gets
+        filled in with confirmed in-game specifics.
+        """
+        try:
+            popdown = self.recipe_combo.tk.call("ttk::combobox::PopdownWindow", self.recipe_combo)
+            listbox = f"{popdown}.f.l"
+            module = self.module_var.get()
+            for idx, effect in enumerate(self.recipe_combo["values"]):
+                status = matching.merc_status_for(self.merc_index, module, effect)
+                if status == matching.MERC_ONLY:
+                    fg, bg = "white", "#1560bd"
+                elif status == matching.MERC_COMPATIBLE:
+                    fg, bg = "#1560bd", "white"
+                else:
+                    fg, bg = "black", "white"
+                self.recipe_combo.tk.call(listbox, "itemconfigure", idx, "-foreground", fg, "-background", bg)
+        except tk.TclError:
+            pass
+
     def _build_module_dropdown_values(self, category_order, module_categories):
         """
         Builds the Blueprint dropdown's values: modules grouped by slot
@@ -217,6 +246,7 @@ class PlannerApp(tk.Tk):
             top, textvariable=self.recipe_var, state="readonly", width=18,
         )
         self.recipe_combo.grid(row=0, column=3, padx=(4, 12), pady=(0, 6))
+        self.recipe_combo.bind("<Button-1>", lambda e: self.style_recipe_dropdown())
 
         ttk.Label(top, text="Grade:").grid(row=0, column=4, sticky="w")
         self.grade_var = tk.StringVar()
@@ -240,6 +270,13 @@ class PlannerApp(tk.Tk):
         ttk.Label(
             top, textvariable=self.engineer_hint_var, foreground="#a0522d", wraplength=520, justify="left",
         ).grid(row=2, column=0, columnspan=6, sticky="w", pady=(4, 0))
+
+        ttk.Label(
+            top,
+            text="Effect dropdown: blue text = also craftable on a normal module (Merc Coin-compatible); "
+                 "white-on-blue = Merc Coin-purchased modules only.",
+            foreground="#1560bd", wraplength=520, justify="left",
+        ).grid(row=3, column=0, columnspan=6, sticky="w", pady=(2, 0))
 
         bottom_buttons = ttk.Frame(left, padding=(10, 6, 10, 6))
         bottom_buttons.pack(fill="x")
@@ -429,6 +466,7 @@ class PlannerApp(tk.Tk):
         self.recipe_combo["values"] = recipes
         if recipes:
             self.recipe_var.set(recipes[0])
+        self.style_recipe_dropdown()
 
         self.update_engineer_options()
 
@@ -770,6 +808,7 @@ class PlannerApp(tk.Tk):
         self.refresh_module_panel()
         self.refresh_engineer_panel()
         self.style_module_dropdown()
+        self.style_recipe_dropdown()
 
         # Occupancy may have just changed - re-sync the Add form's grade and
         # engineer dropdowns for whichever module is currently selected.

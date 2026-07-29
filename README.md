@@ -209,6 +209,23 @@ re-sync automatically every time your plan changes (add, remove,
 reassign, toggle), so switching back to a module you were just working
 on always shows current availability.
 
+## Merc Coin blueprints (Operations update, 2026-07-01)
+
+Elite Dangerous's Operations update added a new currency, Merc Coin, earned
+from Operations missions. It buys certain modules as a one-time purchase
+(separate from the pin system - this app doesn't track that purchase step
+at all), and some of those modules can then be engineered like normal, just
+with a subset of blueprints - some shared with the ordinary version of the
+module, some exclusive to the Merc-Coin-purchased one.
+
+`data/merc_blueprints.json` tags individual (module, effect) pairs as
+`"compatible"` (also craftable on a normal module) or `"merc_only"`
+(Merc-Coin-purchased modules only). It ships empty/sparse on purpose - this
+content is brand new and not yet fully catalogued anywhere, so it's meant
+to be filled in as you confirm specifics in-game rather than guessed at.
+Whatever is tagged shows up colour-coded in the **Effect** dropdown: blue
+text for "compatible", white-on-blue for "merc_only".
+
 ## Files
 
 - `app.py` - Tkinter GUI, the thing you run.
@@ -223,6 +240,9 @@ on always shows current availability.
 - `data/module_categories.json` - which outfitting slot type (Core /
   Optional / Weapons / Utility) each module belongs to, used to group the
   Blueprint dropdown and the reference panels.
+- `data/merc_blueprints.json` - Merc Coin compatible/exclusive tags for
+  individual blueprints (see "Merc Coin blueprints" above). Sparse/empty
+  by default - edit it in as you confirm things in-game.
 - `test_matching.py` - run with `python test_matching.py` to sanity-check
   the logic.
 - `build.bat` - packages the app into a standalone `ElitePinsPlanner.exe`
