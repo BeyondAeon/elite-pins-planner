@@ -278,12 +278,6 @@ class PlannerApp(tk.Tk):
             top, textvariable=self.engineer_hint_var, foreground="#a0522d", wraplength=520, justify="left",
         ).grid(row=2, column=0, columnspan=6, sticky="w", pady=(4, 0))
 
-        ttk.Label(
-            top,
-            text="Pink = Merc Coin modules",
-            foreground="#a61e4d", wraplength=520, justify="left",
-        ).grid(row=3, column=0, columnspan=6, sticky="w", pady=(2, 0))
-
         bottom_buttons = ttk.Frame(left, padding=(10, 6, 10, 6))
         bottom_buttons.pack(fill="x")
         ttk.Button(bottom_buttons, text="Change engineer...", command=self.change_engineer_selected).pack(side="left")
