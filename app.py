@@ -248,6 +248,7 @@ class PlannerApp(tk.Tk):
         )
         self.recipe_combo.grid(row=0, column=3, padx=(4, 12), pady=(0, 6))
         self.recipe_combo.bind("<Button-1>", lambda e: self.style_recipe_dropdown())
+        self.recipe_combo.bind("<<ComboboxSelected>>", self.on_recipe_selected)
 
         ttk.Label(top, text="Grade:").grid(row=0, column=4, sticky="w")
         self.grade_var = tk.StringVar()
@@ -453,6 +454,7 @@ class PlannerApp(tk.Tk):
             self.engineer_combo["values"] = []
             self.engineer_var.set("")
             self.engineer_hint_var.set("That's a section header - pick a blueprint underneath it.")
+            self.update_merc_field_colors()
             return
 
         # Only offer grades still reachable via at least one engineer who
@@ -469,6 +471,7 @@ class PlannerApp(tk.Tk):
         if recipes:
             self.recipe_var.set(recipes[0])
         self.style_recipe_dropdown()
+        self.update_merc_field_colors()
 
         self.update_engineer_options()
 
@@ -480,6 +483,29 @@ class PlannerApp(tk.Tk):
 
     def on_grade_selected(self, event=None):
         self.update_engineer_options()
+
+    def on_recipe_selected(self, event=None):
+        self.update_merc_field_colors()
+
+    def update_merc_field_colors(self):
+        """
+        The itemconfigure trick in style_module_dropdown/style_recipe_dropdown
+        only colours entries inside the OPEN dropdown list - ttk.Combobox
+        shows its currently-selected value using the widget's own
+        "foreground" option, which is a separate thing entirely. Without
+        this, a merc_only module/effect looks pink while you're browsing
+        the list but goes back to plain black the moment you actually pick
+        it, which defeats the point. This keeps the closed field itself
+        pink too, for whichever module/effect is currently selected.
+        """
+        module = self.module_var.get()
+        recipe = self.recipe_var.get()
+        module_color = "#a61e4d" if matching.module_has_merc_only(self.merc_index, module) else "black"
+        recipe_color = (
+            "#a61e4d" if matching.merc_status_for(self.merc_index, module, recipe) == matching.MERC_ONLY else "black"
+        )
+        self.module_combo.configure(foreground=module_color)
+        self.recipe_combo.configure(foreground=recipe_color)
 
     def update_engineer_options(self):
         module = self.module_var.get()
