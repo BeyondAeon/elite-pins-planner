@@ -22,11 +22,12 @@ Your plan is saved automatically to a per-user data directory (not next to
 this script) - see matching.get_data_dir() for exactly where.
 """
 
+import csv
 import os
 import shutil
 import sys
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 
 import matching
 
@@ -285,6 +286,7 @@ class PlannerApp(tk.Tk):
         ttk.Button(bottom_buttons, text="Toggle Pinned/Planned", command=self.toggle_done).pack(side="left", padx=6)
         ttk.Button(bottom_buttons, text="Remove selected", command=self.remove_selected).pack(side="left")
         ttk.Button(bottom_buttons, text="Clear all", command=self.clear_all).pack(side="left", padx=6)
+        ttk.Button(bottom_buttons, text="Export to CSV...", command=self.export_to_csv).pack(side="left", padx=6)
         ttk.Label(
             bottom_buttons,
             text='Tip: double-click a row\'s "Pinned at" cell to try a different engineer; '
@@ -683,6 +685,38 @@ class PlannerApp(tk.Tk):
 
     def _persist(self):
         matching.save_wishlist(WISHLIST_PATH, self.wishlist)
+
+    def export_to_csv(self):
+        """
+        Exports exactly what's currently shown in the main plan table - same
+        rows, same columns, same sort order - to a CSV file the user picks.
+        Doesn't touch the saved plan itself; this is a one-off snapshot.
+        """
+        if not self.tree.get_children():
+            messagebox.showinfo("Nothing to export", "Your plan is empty - add something first.")
+            return
+
+        path = filedialog.asksaveasfilename(
+            title="Export plan to CSV",
+            defaultextension=".csv",
+            filetypes=[("CSV files", "*.csv"), ("All files", "*.*")],
+            initialfile="elite_pins_plan.csv",
+        )
+        if not path:
+            return
+
+        columns = self.tree["columns"]
+        try:
+            with open(path, "w", newline="", encoding="utf-8") as f:
+                writer = csv.writer(f)
+                writer.writerow([self.tree_headings[c] for c in columns])
+                for iid in self.tree.get_children():
+                    writer.writerow(self.tree.item(iid, "values"))
+        except OSError as e:
+            messagebox.showerror("Export failed", f"Could not write CSV file:\n{e}")
+            return
+
+        messagebox.showinfo("Export complete", f"Plan exported to:\n{path}")
 
     # ---------- rendering ----------
 

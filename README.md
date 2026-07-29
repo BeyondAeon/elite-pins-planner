@@ -106,6 +106,10 @@ any reason you just start with an empty plan rather than the app crashing).
    Planned item clashes with something you've actually pinned, it's the
    Planned one that gets flagged.
 7. Your plan is saved automatically (see "Where your plan is saved" above).
+8. **Export to CSV...** saves exactly what's currently shown in the plan
+   table (same rows, same sort order) to a CSV file you choose - handy for
+   sharing your plan or opening it in a spreadsheet. This is a one-off
+   snapshot; it doesn't change or replace your saved plan.
 
 ## Everything groups by slot type (Core / Optional / Weapons / Utility)
 
