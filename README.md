@@ -256,9 +256,12 @@ own pink-for-Merc-Coin convention.
   any engineer who can reach that module's grade can pin any named
   effect there). The **effect** field is for your own bookkeeping and
   duplicate detection - it doesn't change who's eligible.
-- A few modules (Cargo Rack, Module Reinforcement Package, Mining Laser,
-  Abrasion Blaster, Enzyme Missile Rack) don't have distinct named
-  blueprint variants, so they just show "Standard".
+- Cargo Rack, Module Reinforcement Package, Mining Laser, Abrasion
+  Blaster, and Enzyme Missile Rack used to have no distinct named
+  blueprint variants at all (just "Standard"). The 2026-07-01 Operations
+  update gave each of them exactly one real named effect (Extended,
+  Heavy duty, Long range, Far-reaching, High-yield) - see "Merc Coin
+  blueprints" above, since at least the first two are Merc Coin only.
 - If you have an older `wishlist.json` from before the "Pin at",
   "Pinned/Planned", or effect features existed, it'll still load fine -
   missing fields just default sensibly (no engineer, "Planned", "Standard").

@@ -1,5 +1,5 @@
 {
-  "source": "INARA (https://inara.cz/elite/blueprints/) - retrieved 2026-07-29",
+  "source": "INARA (https://inara.cz/elite/blueprints/) - retrieved 2026-07-29, refreshed 2026-07-29 after the Operations update added new named effects to several previously-unengineerable modules",
   "note": "Named blueprint effects per module type. These are what you actually pick when you engineer a module in-game (e.g. Thrusters -> 'Dirty'). A pin locks in one module SLOT at an engineer, but you choose which named effect to craft there - this file is used so the planner can tell 'Dirty Drive Tuning G5' apart from 'Clean Drive Tuning G5', both of which are 'Thrusters G5'. Modules with no distinct named variants (grade-only, or fixed) are listed as ['Standard'].",
   "modules": {
     "Beam Laser": ["Efficient", "Lightweight", "Long range", "Overcharged", "Short range", "Sturdy"],
@@ -48,10 +48,10 @@
     "Thrusters": ["Clean", "Dirty", "Reinforced"],
     "Armour": ["Blast resistant", "Heavy duty", "Kinetic resistant", "Lightweight", "Thermal resistant"],
 
-    "Cargo Rack": ["Standard"],
-    "Module Reinforcement Package": ["Standard"],
-    "Mining Laser": ["Standard"],
-    "Abrasion Blaster": ["Standard"],
-    "Enzyme Missile Rack": ["Standard"]
+    "Cargo Rack": ["Extended"],
+    "Module Reinforcement Package": ["Heavy duty"],
+    "Mining Laser": ["Long range"],
+    "Abrasion Blaster": ["Far-reaching"],
+    "Enzyme Missile Rack": ["High-yield"]
   }
 }

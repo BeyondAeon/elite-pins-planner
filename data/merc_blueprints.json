@@ -1,8 +1,8 @@
 {
-  "source": "Player-reported, added after the 2026-07-01 Elite Dangerous: Operations update. Sparse by design - fill in as you confirm things in-game, since community databases (INARA etc.) haven't fully catalogued Merc Coin engineering yet.",
+  "source": "Player-reported, cross-checked against INARA's blueprint list (https://inara.cz/elite/blueprints/) on 2026-07-29, which now shows real named effects (no longer 'Standard') for several previously-unengineerable modules. INARA is also apparently marking Merc Coin blueprints in pink, but that colour isn't visible through automated fetching - sparse/best-effort until confirmed in-game or visually.",
   "note": "Per (module, effect) tag for blueprints tied to the new Merc Coin currency: 'compatible' means the effect can be crafted on both a normally-acquired module AND a Merc-Coin-purchased one; 'merc_only' means the effect is only obtainable on a Merc-Coin-purchased module (the module itself was a one-time Merc Coin purchase, separate from engineer pinning - only the follow-on engineering is tracked here). Any (module, effect) not listed here is treated as ordinary/non-Merc.",
   "modules": {
-    "Cargo Rack": {"Standard": "merc_only"},
-    "Module Reinforcement Package": {"Standard": "merc_only"}
+    "Cargo Rack": {"Extended": "merc_only"},
+    "Module Reinforcement Package": {"Heavy duty": "merc_only"}
   }
 }
