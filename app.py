@@ -280,8 +280,7 @@ class PlannerApp(tk.Tk):
 
         ttk.Label(
             top,
-            text="Effect dropdown: pink text = Merc Coin-purchased modules only "
-                 "(matches INARA's own pink-for-Merc-Coin marking).",
+            text="Pink = Merc Coin modules",
             foreground="#a61e4d", wraplength=520, justify="left",
         ).grid(row=3, column=0, columnspan=6, sticky="w", pady=(2, 0))
 
