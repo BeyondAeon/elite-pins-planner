@@ -239,7 +239,12 @@ class PlannerApp(tk.Tk):
         )
         self.module_combo.grid(row=0, column=1, padx=(4, 12), pady=(0, 6))
         self.module_combo.bind("<<ComboboxSelected>>", self.on_module_selected)
-        self.module_combo.bind("<Button-1>", lambda e: self.style_module_dropdown())
+        # Deferred via after(): on the very first click ever, Tk hasn't
+        # finished building/populating the popdown listbox yet at the
+        # moment this fires, so colouring it immediately silently no-ops.
+        # Scheduling it a beat later runs it after Tk's own popdown setup
+        # for this click, so it colours correctly from the first open too.
+        self.module_combo.bind("<Button-1>", lambda e: self.after(1, self.style_module_dropdown))
 
         ttk.Label(top, text="Effect:").grid(row=0, column=2, sticky="w")
         self.recipe_var = tk.StringVar()
@@ -247,7 +252,7 @@ class PlannerApp(tk.Tk):
             top, textvariable=self.recipe_var, state="readonly", width=18,
         )
         self.recipe_combo.grid(row=0, column=3, padx=(4, 12), pady=(0, 6))
-        self.recipe_combo.bind("<Button-1>", lambda e: self.style_recipe_dropdown())
+        self.recipe_combo.bind("<Button-1>", lambda e: self.after(1, self.style_recipe_dropdown))
         self.recipe_combo.bind("<<ComboboxSelected>>", self.on_recipe_selected)
 
         ttk.Label(top, text="Grade:").grid(row=0, column=4, sticky="w")
