@@ -223,8 +223,9 @@ module, some exclusive to the Merc-Coin-purchased one.
 (Merc-Coin-purchased modules only). It ships empty/sparse on purpose - this
 content is brand new and not yet fully catalogued anywhere, so it's meant
 to be filled in as you confirm specifics in-game rather than guessed at.
-Whatever is tagged shows up colour-coded in the **Effect** dropdown: blue
-text for "compatible", white-on-blue for "merc_only".
+Whatever is tagged shows up colour-coded in the **Effect** dropdown: pink
+text for "compatible", white-on-pink for "merc_only" - matching INARA's
+own pink-for-Merc-Coin convention.
 
 ## Files
 
