@@ -169,6 +169,12 @@ whether they're free or already pinned to something. Click any row in the
 offers, with a note on whichever one they're currently pinned to. Press
 Escape, click Close, or click elsewhere to dismiss the popup.
 
+Alongside the popup, picking a blueprint also highlights every engineer
+who offers it in the **Engineers** panel (whether picked from the
+**Blueprint** dropdown in the Add form, or by clicking its row in the
+module reference panel) - and picking an engineer (by clicking its row)
+highlights every blueprint they offer in the **Module reference** panel.
+
 ## Blueprint dropdown is grouped by slot type
 
 The Blueprint dropdown is organised into Elite Dangerous's own outfitting

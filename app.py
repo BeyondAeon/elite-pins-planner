@@ -453,6 +453,7 @@ class PlannerApp(tk.Tk):
             self.engineer_var.set("")
             self.engineer_hint_var.set("That's a section header - pick a blueprint underneath it.")
             self.update_merc_field_colors()
+            self.eng_tree.selection_set(())
             return
 
         # Only offer grades still reachable via at least one engineer who
@@ -470,6 +471,7 @@ class PlannerApp(tk.Tk):
             self.recipe_var.set(recipes[0])
         self.style_recipe_dropdown()
         self.update_merc_field_colors()
+        self.highlight_engineers_for_module(module)
 
         self.update_engineer_options()
 
@@ -892,13 +894,40 @@ class PlannerApp(tk.Tk):
         row_id = self.ref_tree.identify_row(event.y)
         if not row_id:
             return
+        self.highlight_engineers_for_module(row_id)
         self.show_module_popup(event, row_id)
 
     def on_eng_tree_click(self, event):
         row_id = self.eng_tree.identify_row(event.y)
         if not row_id:
             return
+        self.highlight_modules_for_engineer(row_id)
         self.show_engineer_popup(event, row_id)
+
+    def highlight_engineers_for_module(self, module):
+        """
+        Selects (highlights, via the tree's own native selection colour)
+        every row in the Engineers panel for an engineer who offers
+        `module` - so picking a blueprint (in the Add form, or by clicking
+        it in the Module reference panel) shows at a glance who can take
+        the pin. Clears the highlight if the module offers nothing/isn't
+        recognised.
+        """
+        entries = self.index.get(module, [])
+        iids = [e["engineer"] for e in entries if self.eng_tree.exists(e["engineer"])]
+        self.eng_tree.selection_set(iids)
+        if iids:
+            self.eng_tree.see(iids[0])
+
+    def highlight_modules_for_engineer(self, engineer_name):
+        """Same idea in reverse: selects every blueprint row in the Module
+        reference panel that `engineer_name` offers."""
+        eng = next((e for e in self.engineers if e["name"] == engineer_name), None)
+        modules = [bp["module"] for bp in eng.get("blueprints", [])] if eng else []
+        iids = [m for m in modules if self.ref_tree.exists(m)]
+        self.ref_tree.selection_set(iids)
+        if iids:
+            self.ref_tree.see(iids[0])
 
     def show_module_popup(self, event, module):
         entries = self.index.get(module, [])
