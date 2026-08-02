@@ -169,11 +169,12 @@ whether they're free or already pinned to something. Click any row in the
 offers, with a note on whichever one they're currently pinned to. Press
 Escape, click Close, or click elsewhere to dismiss the popup.
 
-Alongside the popup, picking a blueprint also highlights every engineer
-who offers it in the **Engineers** panel (whether picked from the
-**Blueprint** dropdown in the Add form, or by clicking its row in the
-module reference panel) - and picking an engineer (by clicking its row)
-highlights every blueprint they offer in the **Module reference** panel.
+Alongside the popup, picking a blueprint (whether from the **Blueprint**
+dropdown in the Add form, or by clicking its row in the module reference
+panel) bumps every engineer who offers it to the top of the **Engineers**
+panel and highlights them - and picking an engineer (by clicking its row)
+does the same in reverse, bumping every blueprint they offer to the top
+of the **Module reference** panel.
 
 ## Blueprint dropdown is grouped by slot type
 

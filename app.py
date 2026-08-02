@@ -104,6 +104,14 @@ class PlannerApp(tk.Tk):
         # show_module_popup/show_engineer_popup/_close_popup).
         self._popup = None
 
+        # Whichever blueprint/engineer is currently "in focus" (via the Add
+        # form, or a click in either reference panel) - the matching rows
+        # in the OTHER panel get bumped to the top of the list and
+        # selected, see highlight_engineers_for_module/
+        # highlight_modules_for_engineer.
+        self._highlighted_module = None
+        self._highlighted_engineer = None
+
         self._build_widgets()
         self.refresh()
 
@@ -453,7 +461,7 @@ class PlannerApp(tk.Tk):
             self.engineer_var.set("")
             self.engineer_hint_var.set("That's a section header - pick a blueprint underneath it.")
             self.update_merc_field_colors()
-            self.eng_tree.selection_set(())
+            self.highlight_engineers_for_module(None)
             return
 
         # Only offer grades still reachable via at least one engineer who
@@ -906,28 +914,20 @@ class PlannerApp(tk.Tk):
 
     def highlight_engineers_for_module(self, module):
         """
-        Selects (highlights, via the tree's own native selection colour)
-        every row in the Engineers panel for an engineer who offers
-        `module` - so picking a blueprint (in the Add form, or by clicking
-        it in the Module reference panel) shows at a glance who can take
-        the pin. Clears the highlight if the module offers nothing/isn't
-        recognised.
+        Bumps every engineer who offers `module` to the top of the
+        Engineers panel and selects (highlights) them - so picking a
+        blueprint (in the Add form, or by clicking it in the Module
+        reference panel) shows at a glance, right at the top, who can take
+        the pin. Pass None to clear and go back to the normal sort.
         """
-        entries = self.index.get(module, [])
-        iids = [e["engineer"] for e in entries if self.eng_tree.exists(e["engineer"])]
-        self.eng_tree.selection_set(iids)
-        if iids:
-            self.eng_tree.see(iids[0])
+        self._highlighted_module = module
+        self.refresh_engineer_panel()
 
     def highlight_modules_for_engineer(self, engineer_name):
-        """Same idea in reverse: selects every blueprint row in the Module
-        reference panel that `engineer_name` offers."""
-        eng = next((e for e in self.engineers if e["name"] == engineer_name), None)
-        modules = [bp["module"] for bp in eng.get("blueprints", [])] if eng else []
-        iids = [m for m in modules if self.ref_tree.exists(m)]
-        self.ref_tree.selection_set(iids)
-        if iids:
-            self.ref_tree.see(iids[0])
+        """Same idea in reverse: bumps every blueprint `engineer_name`
+        offers to the top of the Module reference panel and selects them."""
+        self._highlighted_engineer = engineer_name
+        self.refresh_module_panel()
 
     def show_module_popup(self, event, module):
         entries = self.index.get(module, [])
@@ -1091,6 +1091,19 @@ class PlannerApp(tk.Tk):
         column = self.ref_sort_state["column"]
         rows.sort(key=sort_keys.get(column, sort_keys["category"]), reverse=self.ref_sort_state["reverse"])
 
+        # Whichever engineer is currently "in focus" (see
+        # highlight_modules_for_engineer) has their blueprints bumped to
+        # the very top, ahead of whatever column sort is active - a stable
+        # sort here just moves matches to the front without disturbing
+        # their relative order (or anyone else's).
+        highlighted_modules = set()
+        if self._highlighted_engineer:
+            eng = next((e for e in self.engineers if e["name"] == self._highlighted_engineer), None)
+            if eng:
+                highlighted_modules = {bp["module"] for bp in eng.get("blueprints", [])}
+        if highlighted_modules:
+            rows.sort(key=lambda r: 0 if r["module"] in highlighted_modules else 1)
+
         for row in rows:
             max_g, avail_g = row["max_grade"], row["available_grade"]
             free_n, total_n = row["free_engineers"], row["total_engineers"]
@@ -1110,6 +1123,12 @@ class PlannerApp(tk.Tk):
             )
 
         self.update_ref_headings()
+
+        if highlighted_modules:
+            iids = [m for m in highlighted_modules if self.ref_tree.exists(m)]
+            self.ref_tree.selection_set(iids)
+            if iids:
+                self.ref_tree.see(iids[0])
 
     def sort_eng_tree(self, column):
         if self.eng_sort_state["column"] == column:
@@ -1166,6 +1185,17 @@ class PlannerApp(tk.Tk):
         column = self.eng_sort_state["column"]
         rows.sort(key=sort_keys.get(column, sort_keys["engineer"]), reverse=self.eng_sort_state["reverse"])
 
+        # Whichever blueprint is currently "in focus" (see
+        # highlight_engineers_for_module) has its engineers bumped to the
+        # very top, ahead of whatever column sort is active - a stable
+        # sort here just moves matches to the front without disturbing
+        # their relative order (or anyone else's).
+        highlighted_engineers = set()
+        if self._highlighted_module:
+            highlighted_engineers = {e["engineer"] for e in self.index.get(self._highlighted_module, [])}
+        if highlighted_engineers:
+            rows.sort(key=lambda r: 0 if r["name"] in highlighted_engineers else 1)
+
         for row in rows:
             status = "Used" if row["used"] else "Free"
             tags = ["used" if row["used"] else "free"]
@@ -1179,6 +1209,12 @@ class PlannerApp(tk.Tk):
             )
 
         self.update_eng_headings()
+
+        if highlighted_engineers:
+            iids = [n for n in highlighted_engineers if self.eng_tree.exists(n)]
+            self.eng_tree.selection_set(iids)
+            if iids:
+                self.eng_tree.see(iids[0])
 
 
 if __name__ == "__main__":
