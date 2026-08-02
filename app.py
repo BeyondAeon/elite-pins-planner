@@ -551,6 +551,7 @@ class PlannerApp(tk.Tk):
                 f"⚠ {self.fmt_eng(info['engineer'])} is already {info['status']}. "
                 "You'd need to remove or reassign that item to free them up."
             )
+        self.highlight_modules_for_engineer(info["engineer"] if info else None)
 
     # ---------- actions ----------
 

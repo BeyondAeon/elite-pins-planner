@@ -172,9 +172,11 @@ Escape, click Close, or click elsewhere to dismiss the popup.
 Alongside the popup, picking a blueprint (whether from the **Blueprint**
 dropdown in the Add form, or by clicking its row in the module reference
 panel) bumps every engineer who offers it to the top of the **Engineers**
-panel and highlights them - and picking an engineer (by clicking its row)
-does the same in reverse, bumping every blueprint they offer to the top
-of the **Module reference** panel.
+panel and highlights them. Picking an engineer does the same in reverse,
+bumping every blueprint they offer to the top of the **Module reference**
+panel - whether that's by clicking their row in the Engineers panel, or
+by picking them in the **Pin at** dropdown in the Add form (handy for
+seeing what else that engineer could do before you commit their slot).
 
 ## Blueprint dropdown is grouped by slot type
 
