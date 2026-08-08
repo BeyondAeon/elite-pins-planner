@@ -302,7 +302,7 @@ class PlannerApp(tk.Tk):
             foreground="#666666",
         ).pack(side="left", padx=12)
 
-        columns = ("category", "module", "recipe", "grade", "engineer", "state", "issue", "alternatives", "note", "user_note")
+        columns = ("category", "module", "recipe", "grade", "engineer", "state", "issue", "alternatives", "user_note", "note")
         self.tree_headings = {
             "category": "Category",
             "module": "Blueprint",
@@ -973,8 +973,8 @@ class PlannerApp(tk.Tk):
                 "", "end", iid=row["iid"],
                 values=(
                     row["category"], row["module"], row["recipe"], row["grade_display"],
-                    row["engineer_display"], row["state"], row["issue"], row["alternatives"], row["note"],
-                    row["user_note"],
+                    row["engineer_display"], row["state"], row["issue"], row["alternatives"],
+                    row["user_note"], row["note"],
                 ),
                 tags=row["tags"],
             )
