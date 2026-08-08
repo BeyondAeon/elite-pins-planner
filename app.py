@@ -24,6 +24,7 @@ this script) - see matching.get_data_dir() for exactly where.
 
 import csv
 import os
+import re
 import shutil
 import sys
 import tkinter as tk
@@ -293,14 +294,15 @@ class PlannerApp(tk.Tk):
         ttk.Button(bottom_buttons, text="Remove selected", command=self.remove_selected).pack(side="left")
         ttk.Button(bottom_buttons, text="Clear all", command=self.clear_all).pack(side="left", padx=6)
         ttk.Button(bottom_buttons, text="Export to CSV...", command=self.export_to_csv).pack(side="left", padx=6)
+        ttk.Button(bottom_buttons, text="Import from CSV...", command=self.import_from_csv).pack(side="left")
         ttk.Label(
             bottom_buttons,
-            text='Tip: double-click a row\'s "Pinned at" cell to try a different engineer; '
-                 'double-click elsewhere to toggle Pinned/Planned.',
+            text='Tip: double-click "Pinned at" to try a different engineer, "Your notes" to '
+                 'edit your note, or anywhere else to toggle Pinned/Planned.',
             foreground="#666666",
         ).pack(side="left", padx=12)
 
-        columns = ("category", "module", "recipe", "grade", "engineer", "state", "issue", "alternatives", "note")
+        columns = ("category", "module", "recipe", "grade", "engineer", "state", "issue", "alternatives", "note", "user_note")
         self.tree_headings = {
             "category": "Category",
             "module": "Blueprint",
@@ -311,10 +313,11 @@ class PlannerApp(tk.Tk):
             "issue": "Issue",
             "alternatives": "Other engineers who offer it",
             "note": "Note",
+            "user_note": "Your notes",
         }
         widths = {
             "category": 70, "module": 165, "recipe": 115, "grade": 85, "engineer": 160,
-            "state": 70, "issue": 80, "alternatives": 220, "note": 250,
+            "state": 70, "issue": 80, "alternatives": 220, "note": 250, "user_note": 180,
         }
 
         tree_frame = ttk.Frame(left, padding=(10, 0, 10, 0))
@@ -610,8 +613,41 @@ class PlannerApp(tk.Tk):
         idx = int(row_id)
         if col_name == "engineer":
             self.change_engineer_dialog(idx)
+        elif col_name == "user_note":
+            self.edit_note_dialog(idx)
         else:
             self.toggle_done_index(idx)
+
+    def edit_note_dialog(self, idx):
+        """Small modal for typing/editing your own freeform note on a plan
+        item - separate from the auto-generated conflict/duplicate Note."""
+        item = self.wishlist[idx]
+        dialog = tk.Toplevel(self)
+        dialog.title("Edit note")
+        dialog.transient(self)
+        dialog.resizable(False, False)
+
+        label = f"{item['module']} ({matching.item_recipe(item)}) G{item['grade']}"
+        ttk.Label(dialog, text=label, font=("TkDefaultFont", 9, "bold"), padding=(10, 10, 10, 0)).pack(anchor="w")
+
+        text = tk.Text(dialog, width=50, height=5, wrap="word")
+        text.insert("1.0", item.get("note", ""))
+        text.pack(padx=10, pady=10)
+        text.focus_set()
+
+        def save():
+            self.wishlist[idx]["note"] = text.get("1.0", "end").rstrip("\n")
+            self._persist()
+            self.refresh()
+            dialog.destroy()
+
+        buttons = ttk.Frame(dialog, padding=(10, 0, 10, 10))
+        buttons.pack(fill="x")
+        ttk.Button(buttons, text="Save", command=save).pack(side="right")
+        ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="right", padx=6)
+
+        dialog.grab_set()
+        dialog.wait_window()
 
     def toggle_done_index(self, idx):
         self.wishlist[idx]["done"] = not self.wishlist[idx].get("done", False)
@@ -752,6 +788,88 @@ class PlannerApp(tk.Tk):
 
         messagebox.showinfo("Export complete", f"Plan exported to:\n{path}")
 
+    def import_from_csv(self):
+        """
+        Imports rows from a CSV in the same shape Export to CSV produces
+        (header row with "Blueprint", "Effect", "Grade", "Pinned at",
+        "State", and optionally "Your notes"). Adds valid rows to your
+        CURRENT plan (doesn't replace it - clear first yourself if you
+        want a clean slate). Any row that doesn't parse cleanly - unknown
+        blueprint, unrecognised effect, unparsable grade, an engineer who
+        doesn't actually offer that blueprint, or just a malformed line -
+        is silently skipped rather than aborting the whole import; you get
+        a count of what was imported vs. skipped afterwards.
+        """
+        path = filedialog.askopenfilename(
+            title="Import plan from CSV",
+            filetypes=[("CSV files", "*.csv"), ("All files", "*.*")],
+        )
+        if not path:
+            return
+
+        known_engineers = {e["name"] for e in self.engineers}
+        imported, skipped = [], 0
+
+        try:
+            with open(path, "r", newline="", encoding="utf-8") as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    try:
+                        item = self._parse_csv_row(row, known_engineers)
+                    except Exception:
+                        item = None
+                    if item is None:
+                        skipped += 1
+                    else:
+                        imported.append(item)
+        except OSError as e:
+            messagebox.showerror("Import failed", f"Could not read CSV file:\n{e}")
+            return
+
+        if imported:
+            self.wishlist.extend(imported)
+            self._persist()
+            self.refresh()
+
+        messagebox.showinfo(
+            "Import complete",
+            f"Added {len(imported)} item(s) to your plan.\n"
+            f"Skipped {skipped} row(s) that didn't look like a valid pin.",
+        )
+
+    def _parse_csv_row(self, row, known_engineers):
+        """Returns a wishlist item dict from one CSV row, or None if the
+        row is unusable in any way. Never raises - any weirdness just
+        means "skip this one"."""
+        module = (row.get("Blueprint") or "").strip()
+        if module not in self.index:
+            return None
+
+        recipe = (row.get("Effect") or "").strip()
+        if recipe not in matching.recipes_for_module(self.recipes_index, module):
+            return None
+
+        grade_match = re.match(r"G(\d+)", (row.get("Grade") or "").strip())
+        if not grade_match:
+            return None
+        grade = int(grade_match.group(1))
+        if grade < 1 or grade > matching.max_grade_for_module(self.index, module):
+            return None
+
+        engineer_raw = (row.get("Pinned at") or "").strip()
+        engineer = ""
+        if engineer_raw and engineer_raw != "-":
+            engineer = engineer_raw.replace(" (Colonia)", "").strip()
+            if engineer not in known_engineers:
+                return None
+            if engineer not in matching.eligible_engineers(self.index, module, grade):
+                return None
+
+        state = (row.get("State") or "").strip()
+        note = row.get("Your notes") or ""
+
+        return {"module": module, "recipe": recipe, "grade": grade, "engineer": engineer, "done": state == "Pinned", "note": note}
+
     # ---------- rendering ----------
 
     def sort_tree(self, column):
@@ -826,6 +944,7 @@ class PlannerApp(tk.Tk):
                 "issue": issue,
                 "alternatives": ", ".join(others) or "-",
                 "note": note,
+                "user_note": self.wishlist[i].get("note", ""),
                 "tags": tuple(tags),
             })
 
@@ -841,6 +960,7 @@ class PlannerApp(tk.Tk):
             "engineer": lambda row: row["engineer_display"].lower(),
             "state": lambda row: row["state"],
             "issue": lambda row: row["issue"],
+            "user_note": lambda row: row["user_note"].lower(),
         }
         tree_column = self.tree_sort_state["column"]
         row_records.sort(
@@ -854,6 +974,7 @@ class PlannerApp(tk.Tk):
                 values=(
                     row["category"], row["module"], row["recipe"], row["grade_display"],
                     row["engineer_display"], row["state"], row["issue"], row["alternatives"], row["note"],
+                    row["user_note"],
                 ),
                 tags=row["tags"],
             )

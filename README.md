@@ -110,6 +110,18 @@ any reason you just start with an empty plan rather than the app crashing).
    table (same rows, same sort order) to a CSV file you choose - handy for
    sharing your plan or opening it in a spreadsheet. This is a one-off
    snapshot; it doesn't change or replace your saved plan.
+9. **Import from CSV...** reads a CSV in that same shape back in and adds
+   the rows to your CURRENT plan (it doesn't replace it - use Clear all
+   first if you want a blank slate). Any row that doesn't check out -
+   unrecognised blueprint or effect, an unparsable grade, an engineer who
+   doesn't actually offer that blueprint at that grade, or just a
+   malformed line - is silently skipped rather than stopping the whole
+   import; you get a count of what was imported vs. skipped when it's
+   done.
+10. **Your notes** - double-click that cell on any row to type your own
+    freeform note on it (kept separate from the auto-generated Note
+    column, which explains conflicts/duplicates). Saved and exported like
+    everything else.
 
 ## Everything groups by slot type (Core / Optional / Weapons / Utility)
 
